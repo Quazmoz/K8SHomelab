@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(kubectl --context homelab -n apps exec postgres-0 -- sh -c 'U=${POSTGRES_USER:-postgres}; export PGPASSWORD=paperclip; createdb -U $U paperclip_snapshot && pg_dump -h 10.244.216.21 -p 54330 -U paperclip -d paperclip -Fc --no-owner --no-acl | PGPASSWORD= pg_restore -U $U -d paperclip_snapshot --no-owner --no-acl 2>&1 | tail -5; psql -U $U -d paperclip_snapshot -Atc \"select count\\(*\\) from pg_tables where schemaname not in \\(\\\\$\\\\$pg_catalog\\\\$\\\\$,\\\\$\\\\$information_schema\\\\$\\\\$\\); select pg_size_pretty\\(pg_database_size\\(current_database\\(\\)\\)\\)\"')",
+      "Bash(kubectl --context homelab -n apps exec paperclip-67fb4c5d59-bgh8w -c paperclip -- pkill -f 'listen\\(54330\\)')",
+      "Bash(kubectl --context homelab -n apps exec paperclip-67fb4c5d59-bgh8w -c paperclip -- sh -c 'for p in /proc/[0-9]*; do grep -q \"listen\\(54330\\)\" $p/cmdline 2>/dev/null && kill ${p#/proc/} && echo killed ${p#/proc/}; done')",
+      "Bash(kubectl --context homelab -n apps exec paperclip-67fb4c5d59-bgh8w -c paperclip -- sh -c 'for p in /proc/[0-9]*; do tr \"\\\\0\" \" \" < $p/cmdline 2>/dev/null | grep -F \"createServer\" >/dev/null && echo still ${p#/proc/}; done; echo checked')",
+      "Bash(kubectl --context homelab -n apps get pod paperclip-67fb4c5d59-bgh8w)",
+      "Bash(kubectl:*)"
+    ]
+  },
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -28,8 +38,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.trail/hook.cjs\" session-start",
-            "timeout": 8000
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.trail/hook.cjs\" session-start || exit 0",
+            "timeout": 10
           }
         ]
       }
