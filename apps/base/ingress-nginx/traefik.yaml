@@ -98,7 +98,7 @@ spec:
         runAsGroup: 65532
       containers:
         - name: traefik
-          image: traefik:v3.7.16
+          image: traefik:v3.7.20
           args:
             - --global.checknewversion=false
             - --global.sendanonymoususage=false
