@@ -16,7 +16,7 @@ Automated daily database backups for PostgreSQL and MongoDB using Kubernetes Cro
 ### PostgreSQL Backup
 | Setting | Value |
 |---------|-------|
-| **Image** | `postgres:18.6` |
+| **Image** | `postgres:18.7` |
 | **Method** | `pg_dumpall` (compressed) |
 | **Storage** | 20Gi PVC (legacy `slow-storage`, Orange Pi SSD) |
 | **Node** | `orangepi6plus` (control-plane toleration) |

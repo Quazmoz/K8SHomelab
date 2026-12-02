@@ -14,7 +14,7 @@ Automated daily CronJob backups for PostgreSQL and MongoDB. Provides disaster re
 - **Storage:** legacy `slow-storage` class; PostgreSQL uses the Orange Pi SSD at `/mnt/backup/postgres` after the former backup disk disappeared on 2026-10-21
 
 ### PostgreSQL Backup
-- **Image:** `postgres:18.6`
+- **Image:** `postgres:18.7`
 - **Schedule:** `0 2 * * *` (daily 2 AM)
 - **Method:** `pg_dumpall` compressed
 - **Storage:** 20Gi PVC (`postgres-backup-pvc`)

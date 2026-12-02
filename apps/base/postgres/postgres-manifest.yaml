@@ -64,7 +64,7 @@ spec:
       # Scheduling is now driven by the nodeAffinity of the PersistentVolume.
       containers:
       - name: postgres
-        image: postgres:18.6
+        image: postgres:18.7
         ports:
         - containerPort: 5432
         env:

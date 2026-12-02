@@ -29,7 +29,7 @@ PostgreSQL is the primary relational database for the cluster. Multiple services
 
 | Setting | Value |
 |---------|-------|
-| **Image** | `postgres:18.6` |
+| **Image** | `postgres:18.7` |
 | **Port** | 5432 |
 | **Storage** | 10Gi PVC (`local-storage`) |
 | **Node** | `quinn-hpprobook430g6` |

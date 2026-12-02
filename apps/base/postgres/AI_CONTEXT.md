@@ -9,7 +9,7 @@ Primary relational database. Shared single-instance PostgreSQL serving multiple 
 ## Architecture
 
 - **Type:** StatefulSet
-- **Image:** `postgres:18.6`
+- **Image:** `postgres:18.7`
 - **Namespace:** `apps`
 - **Port:** 5432
 - **Node:** `quinn-hpprobook430g6`
