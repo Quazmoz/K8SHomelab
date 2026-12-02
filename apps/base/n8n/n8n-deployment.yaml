@@ -32,6 +32,7 @@ spec:
       containers:
       - name: n8n
         image: n8nio/n8n:2.49.9@sha256:ad0b4e4601b7bdc1bcf21aa19532001536e6db37410854a5bd8558351f08eeea
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5678
           name: http
