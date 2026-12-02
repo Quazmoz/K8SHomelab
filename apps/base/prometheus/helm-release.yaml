@@ -34,7 +34,7 @@ spec:
 
     server:
       image:
-        tag: "v3.15.1"
+        tag: "v3.16.0"
       persistentVolume:
         enabled: true
         storageClass: "local-storage"

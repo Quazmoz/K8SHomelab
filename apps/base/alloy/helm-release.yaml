@@ -22,7 +22,7 @@ spec:
       interval: 1m
   values:
     image:
-      tag: "v1.21.2"
+      tag: "v1.22.0"
     alloy:
       configMap:
         create: true
