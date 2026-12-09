@@ -273,6 +273,7 @@ data:
             icon: mdi-cellphone-cog
             description: redroid Android 14 test devices for agents (adb via kubectl port-forward; no web UI)
             namespace: apps
+            app: android  # required for the status dot/stats to render; podSelector does the matching
             podSelector: app=android
             showStats: true
             statusStyle: basic
@@ -712,7 +713,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v42-android-devices-20261209"
+        checksum/config: "v43-android-devices-20261209"
     spec:
       serviceAccountName: homepage
       nodeSelector:
