@@ -39,7 +39,7 @@ resources:
 #  - ./coder # Temporarily disabled to save RAM
   - ./backups  # Daily database backups to SD card
 #  - ./llama-cpp  # Disabled — using Ollama Cloud instead
-  - ./openclaw  # OpenClaw autonomous AI agent
+  - ./openclaw  # OpenClaw autonomous AI agent (paused below to free orangepi6plus for android)
   - ./hermes-agent # Hermes Agent AI autonomous agent
   - ./paperclip  # Paperclip agent orchestration (orangepi6plus)
 
@@ -51,4 +51,6 @@ replicas:
   - name: qdrant
     count: 0
   - name: phoenix
+    count: 0
+  - name: openclaw
     count: 0

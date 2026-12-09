@@ -10,7 +10,7 @@ APPS = ROOT / "apps/base"
 class PausedAiServicesTest(unittest.TestCase):
     def test_gitops_keeps_both_resources_but_stops_pods(self):
         manifest = (APPS / "kustomization.yaml").read_text()
-        for app in ("qdrant", "phoenix"):
+        for app in ("qdrant", "phoenix", "openclaw"):
             with self.subTest(app=app):
                 self.assertRegex(manifest, rf"(?m)^  - \./{app}(?:\s+#.*)?$")
                 counts = re.findall(
@@ -20,7 +20,7 @@ class PausedAiServicesTest(unittest.TestCase):
                 self.assertEqual(counts, ["0"])
 
     def test_component_manifest_still_preserves_persistent_storage(self):
-        for app in ("qdrant", "phoenix"):
+        for app in ("qdrant", "phoenix", "openclaw"):
             with self.subTest(app=app):
                 resources = (APPS / app / "kustomization.yaml").read_text()
                 self.assertIn(f"  - {app}-pvc.yaml", resources)
