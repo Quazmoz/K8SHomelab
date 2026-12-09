@@ -21,7 +21,7 @@ class HomepageInventoryTest(unittest.TestCase):
         services = manifest.split("  services.yaml: |-", 1)[1].split(
             "\n  widgets.yaml: |", 1
         )[0]
-        for name in (*PAUSED, "Hermes"):
+        for name in (*PAUSED, "Hermes", "OpenClaw"):
             with self.subTest(service=name):
                 matches = list(re.finditer(
                     rf"(?m)^        - {re.escape(name)}:\n", services
@@ -42,9 +42,10 @@ class HomepageInventoryTest(unittest.TestCase):
                 self.assertRegex(
                     config, rf"(?m)^#\s*-\s+\./{re.escape(path)}\b"
                 )
-        self.assertRegex(
-            config, r"(?m)^  - name: hermes-agent\s*\n    count: 0\s*$"
-        )
+        for deployment in ("hermes-agent", "openclaw"):
+            self.assertRegex(
+                config, rf"(?m)^  - name: {deployment}\s*\n    count: 0\s*$"
+            )
 
 
 if __name__ == "__main__":

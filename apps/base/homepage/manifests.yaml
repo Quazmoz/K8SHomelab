@@ -258,7 +258,7 @@ data:
         - OpenClaw:
             href: https://openclaw.k8s.local/?token={{HOMEPAGE_VAR_OPENCLAW_TOKEN}}
             icon: mdi-robot-outline
-            description: Autonomous AI Agent
+            description: Paused — OpenClaw AI agent (0 replicas in GitOps; node freed for Android devices)
             siteMonitor: http://openclaw.apps.svc.cluster.local:18789/
             statusStyle: dot
 
@@ -268,6 +268,14 @@ data:
             description: Paused — Hermes AI agent (0 replicas in GitOps)
             siteMonitor: http://hermes-agent.apps.svc.cluster.local:9119/
             statusStyle: dot
+        - Android Devices:
+            href: https://github.com/Quazmoz/K8SHomelab/tree/main/apps/base/android
+            icon: mdi-cellphone-cog
+            description: redroid Android 14 test devices for agents (adb via kubectl port-forward; no web UI)
+            namespace: apps
+            podSelector: app=android
+            showStats: true
+            statusStyle: basic
     - MCP Tools:
         - Context Forge:
             href: http://mcp.k8s.local
@@ -704,7 +712,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v41-restore-paused-20261019"
+        checksum/config: "v42-android-devices-20261209"
     spec:
       serviceAccountName: homepage
       nodeSelector:
