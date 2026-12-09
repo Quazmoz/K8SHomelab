@@ -1,0 +1,86 @@
+# redroid: native arm64 Android in a container (no emulation) for AI agents on
+# the Mac to drive over adb. Access is only via `kubectl port-forward` (see
+# README.md): adb here is an unauthenticated root shell in a privileged pod.
+#
+# Host prerequisites (orangepi6plus, done 2026-12-09):
+#   /etc/modules-load.d/redroid.conf -> binder_linux
+#     No devices= param: each pod mounts its own binderfs, so instances stay isolated.
+#   /etc/sysctl.d/90-redroid.conf    -> abi.tagged_addr_disabled = 1
+#     Without it Android enables MTE, async-faults on this SoC, and bpfloader dies
+#     (init: "received signal 38", reboot,bpfloader-failed) -> CrashLoopBackOff.
+# Android 14, not 16: redroid 16 surfaceflinger aborts in Skia software rendering here.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: android
+  namespace: apps
+  labels:
+    app: android
+spec:
+  replicas: 2  # scale with: kubectl -n apps scale sts android --replicas=N (Flux resets to this)
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: android
+  template:
+    metadata:
+      labels:
+        app: android
+    spec:
+      # Cortex-A720/A520 have no AArch32, hence the 64only image.
+      nodeSelector:
+        kubernetes.io/hostname: orangepi6plus
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: redroid
+          image: docker.io/redroid/redroid:14.0.0_64only-latest@sha256:0a611199ba2e0b5d60af39b3327a517f6407231f4352114ed3bd3cbfe2be69aa
+          imagePullPolicy: IfNotPresent
+          args:
+            - androidboot.use_memfd=true  # kernel 7.x has no ashmem
+            - androidboot.redroid_net_ndns=1
+            - androidboot.redroid_net_dns1=10.96.0.10  # cluster DNS, so apps can reach *.svc too
+          securityContext:
+            privileged: true  # required by redroid (binderfs mount, Android init)
+          stdin: true
+          tty: true
+          ports:
+            - name: adb
+              containerPort: 5555
+          readinessProbe:
+            exec:
+              command: ["/system/bin/sh", "-c", "test \"$(/system/bin/getprop sys.boot_completed)\" = 1"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 8Gi  # ephemeral on purpose: every pod restart is a factory-fresh device
+---
+# Deny all in-cluster ingress (other agents/pods must not get a root adb shell).
+# kubectl port-forward enters the pod netns directly and is unaffected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: android-deny-ingress
+  namespace: apps
+spec:
+  podSelector:
+    matchLabels:
+      app: android
+  policyTypes:
+    - Ingress

@@ -42,6 +42,7 @@ resources:
   - ./openclaw  # OpenClaw autonomous AI agent (paused below to free orangepi6plus for android)
   - ./hermes-agent # Hermes Agent AI autonomous agent
   - ./paperclip  # Paperclip agent orchestration (orangepi6plus)
+  - ./android  # redroid Android devices for Mac-side AI agent testing (adb via port-forward)
 
 # Paused apps must remain in resources: Flux apps has prune: true and removing
 # a resource directory could delete its PVC. Restore count: 1 to resume.
