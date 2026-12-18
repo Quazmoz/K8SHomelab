@@ -66,6 +66,20 @@ spec:
       serviceAccountName: sysbox-label-node
       nodeSelector:
         sysbox-install: "yes"
+      # Sysbox v0.7.1/v0.7.2's installer script rejects Kubernetes v1.37+, even
+      # though the host-installed sysbox-runc/sysbox-mgr/sysbox-fs runtime keeps
+      # running. Skip scheduling the installer pod on nodes where Sysbox is
+      # already active so it does not CrashLoopBackOff while RuntimeClass stays
+      # managed by Flux.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: sysbox-runtime
+                    operator: NotIn
+                    values:
+                      - running
       tolerations:
         - key: sysbox-runtime
           operator: Equal

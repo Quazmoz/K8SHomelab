@@ -1,0 +1,92 @@
+# Native Streamable HTTP PostgreSQL MCP Server (read-only / restricted mode)
+# Replaces 12 mcpo stdio npx @henkey/postgres-mcp-server processes; exposed only to IBM Context Forge.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-mcp
+  namespace: apps
+  labels:
+    app: postgres-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-mcp
+  template:
+    metadata:
+      labels:
+        app: postgres-mcp
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: orangepi6plus
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres-mcp
+          image: docker.io/crystaldba/postgres-mcp:latest@sha256:dbbd346860d29f1543e991f30f3284bf4ab5f096d049ecc3426528f20b1b6e6b
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--access-mode=restricted"
+            - "--transport=streamable-http"
+            - "--streamable-http-host=0.0.0.0"
+            - "--streamable-http-port=8000"
+            - "--allowed-hosts=postgres-mcp,postgres-mcp.apps,postgres-mcp.apps.svc,postgres-mcp.apps.svc.cluster.local"
+          env:
+            - name: PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URI
+              value: "postgresql://postgres:$(PG_PASSWORD)@postgres-service.apps.svc.cluster.local:5432/postgres"
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "20m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-mcp
+  namespace: apps
+  labels:
+    app: postgres-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

@@ -13,6 +13,8 @@ resources:
   - contextforge/groupme-netpol.yaml
   - contextforge/clickup-mcp-server.yaml
   - contextforge/azure-mcp-go-deployment.yaml
+  - contextforge/kubernetes-mcp-server.yaml
+  - contextforge/postgres-mcp.yaml
   
   # === Ansible MCP Server ===
 #  - ansible-mcp/secret.enc.yaml       # Temporarily disabled
