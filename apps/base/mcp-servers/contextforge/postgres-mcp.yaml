@@ -1,5 +1,148 @@
-# Native SSE PostgreSQL MCP Server (read-only / restricted mode)
+# Native Streamable HTTP PostgreSQL MCP Server (Bytebase DBHub, read-only multi-DB)
 # Replaces 12 mcpo stdio npx @henkey/postgres-mcp-server processes; exposed only to IBM Context Forge.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-mcp-config
+  namespace: apps
+data:
+  dbhub.toml: |
+    [[sources]]
+    id = "postgres"
+    description = "Default PostgreSQL instance database"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "postgres"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[sources]]
+    id = "openwebui_db"
+    description = "OpenWebUI application database"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "openwebui_db"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[sources]]
+    id = "context_forge"
+    description = "IBM Context Forge MCP gateway database"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "context_forge"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[sources]]
+    id = "grafana_db"
+    description = "Grafana database"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "grafana_db"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[sources]]
+    id = "groupme_tokens"
+    description = "GroupMe MCP backend token store"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "groupme_tokens"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[sources]]
+    id = "azure_mcp_go"
+    description = "Azure MCP Go backend database"
+    type = "postgres"
+    host = "postgres-service.apps.svc.cluster.local"
+    port = 5432
+    database = "azure_mcp_go"
+    user = "postgres"
+    password = "${PG_PASSWORD}"
+    sslmode = "disable"
+    pool_max_connections = 3
+
+    [[tools]]
+    name = "execute_sql"
+    source = "postgres"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "postgres"
+
+    [[tools]]
+    name = "health_check"
+    source = "postgres"
+
+    [[tools]]
+    name = "execute_sql"
+    source = "openwebui_db"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "openwebui_db"
+
+    [[tools]]
+    name = "execute_sql"
+    source = "context_forge"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "context_forge"
+
+    [[tools]]
+    name = "execute_sql"
+    source = "grafana_db"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "grafana_db"
+
+    [[tools]]
+    name = "execute_sql"
+    source = "groupme_tokens"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "groupme_tokens"
+
+    [[tools]]
+    name = "execute_sql"
+    source = "azure_mcp_go"
+    readonly = true
+    max_rows = 500
+
+    [[tools]]
+    name = "search_objects"
+    source = "azure_mcp_go"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -30,21 +173,21 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres-mcp
-          image: docker.io/crystaldba/postgres-mcp:latest@sha256:dbbd346860d29f1543e991f30f3284bf4ab5f096d049ecc3426528f20b1b6e6b
+          image: docker.io/bytebase/dbhub:2.3.0@sha256:b5d4a5cea71ea5cba31133e294bb5041ef408a4be196c40d35dc6bf5c31278fd
           imagePullPolicy: IfNotPresent
           args:
-            - "--access-mode=restricted"
-            - "--transport=sse"
-            - "--sse-host=0.0.0.0"
-            - "--sse-port=8000"
+            - "--transport"
+            - "http"
+            - "--port"
+            - "8000"
+            - "--config"
+            - "/etc/dbhub/dbhub.toml"
           env:
             - name: PG_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: postgres-credentials
                   key: POSTGRES_PASSWORD
-            - name: DATABASE_URI
-              value: "postgresql://postgres:$(PG_PASSWORD)@postgres-service.apps.svc.cluster.local:5432/postgres"
           ports:
             - containerPort: 8000
               name: http
@@ -54,6 +197,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dbhub
+              readOnly: true
           livenessProbe:
             tcpSocket:
               port: 8000
@@ -73,6 +220,10 @@ spec:
             limits:
               memory: "256Mi"
               cpu: "500m"
+      volumes:
+        - name: config
+          configMap:
+            name: postgres-mcp-config
 ---
 apiVersion: v1
 kind: Service
