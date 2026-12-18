@@ -180,6 +180,8 @@ spec:
             - "http"
             - "--port"
             - "8000"
+            - "--allowed-hosts"
+            - "postgres-mcp,postgres-mcp.apps,postgres-mcp.apps.svc,postgres-mcp.apps.svc.cluster.local"
             - "--config"
             - "/etc/dbhub/dbhub.toml"
           env:
