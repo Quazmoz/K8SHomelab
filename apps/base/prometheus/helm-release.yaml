@@ -12,7 +12,7 @@ spec:
   chart:
     spec:
       chart: prometheus
-      version: "29.33.0"
+      version: "31.3.1"
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
@@ -34,7 +34,7 @@ spec:
 
     server:
       image:
-        tag: "v3.16.0"
+        tag: "v3.17.0"
       persistentVolume:
         enabled: true
         storageClass: "local-storage"
@@ -75,32 +75,32 @@ spec:
                 annotations:
                   summary: "Node metrics exporter is unavailable"
                   description: "Node exporter {{ $labels.instance }} has failed scrapes for 5 minutes."
-              # §4c — High error rate from MCP servers
-              - alert: MCPOHighErrorRate
+              # §4c — High restart rate from MCP gateway or backends
+              - alert: MCPGatewayHighErrorRate
                 expr: |
-                  sum(rate(kube_pod_container_status_restarts_total{namespace="apps", container=~"mcpo|context-forge"}[5m])) > 0.1
+                  sum(rate(kube_pod_container_status_restarts_total{namespace="apps", container=~"context-forge|kubernetes-mcp-server|postgres-mcp|azure-mcp-go|clickup-mcp-server|groupme-backend"}[5m])) > 0.1
                 for: 5m
                 labels:
                   severity: warning
                   compliance: "mcp-standard-4c"
                 annotations:
-                  summary: "MCP server experiencing high restart rate"
+                  summary: "MCP gateway or backend experiencing high restart rate"
                   description: "{{ $labels.container }} in {{ $labels.namespace }} has restarted {{ $value }} times in the last 5 minutes."
-              # §7c — MCP server pod down
-              - alert: MCPODown
+              # §7c — MCP gateway pod down
+              - alert: MCPGatewayDown
                 expr: |
-                  kube_deployment_status_replicas_available{namespace="apps", deployment=~"mcpo|context-forge"} == 0
+                  kube_deployment_status_replicas_available{namespace="apps", deployment="context-forge"} == 0
                 for: 2m
                 labels:
                   severity: critical
                   compliance: "mcp-standard-7c"
                 annotations:
-                  summary: "MCP server is down"
+                  summary: "IBM Context Forge MCP gateway is down"
                   description: "{{ $labels.deployment }} has 0 available replicas for more than 2 minutes."
               # §7b — Pod restart spike (potential runaway)
-              - alert: MCPOPodRestart
+              - alert: MCPGatewayPodRestart
                 expr: |
-                  increase(kube_pod_container_status_restarts_total{namespace="apps", container=~"mcpo|context-forge"}[1h]) > 3
+                  increase(kube_pod_container_status_restarts_total{namespace="apps", container=~"context-forge|kubernetes-mcp-server|postgres-mcp|azure-mcp-go|clickup-mcp-server|groupme-backend"}[1h]) > 3
                 for: 0m
                 labels:
                   severity: warning

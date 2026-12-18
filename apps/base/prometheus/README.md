@@ -22,7 +22,7 @@ Prometheus is the primary metrics collection and alerting system for the cluster
 
 | Setting | Value |
 |---------|-------|
-| **Chart** | `prometheus` v29.33.0 from `prometheus-community` |
+| **Chart** | `prometheus` v31.3.1 from `prometheus-community` |
 | **Storage** | 45Gi PVC (`local-storage`) |
 | **Retention** | 15 days |
 | **Node** | `quinn-hpprobook430g6` (all components) |
@@ -30,9 +30,9 @@ Prometheus is the primary metrics collection and alerting system for the cluster
 
 ## Alert Rules
 
-- `MCPOHighErrorRate` — MCPO HTTP error rate >10% for 5 min
-- `MCPODown` — MCPO target down for 2 min
-- `MCPOPodRestart` — MCPO pod restarts >3 in 15 min
+- `MCPGatewayHighErrorRate` — MCP gateway or backend pod restart rate high for 5 min
+- `MCPGatewayDown` — IBM Context Forge unavailable for 2 min
+- `MCPGatewayPodRestart` — MCP gateway or backend pod restarts >3 in 1h
 - `LokiIngestionStopped` — Loki not ingesting for 5 min
 - `PostgresExporterDown` — Postgres exporter down for 5 min
 
