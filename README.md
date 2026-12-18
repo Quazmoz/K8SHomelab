@@ -62,8 +62,7 @@ A production-grade **GitOps-managed Kubernetes homelab** running on hybrid infra
 | **Homepage** | http://homepage.k8s.local | Service dashboard |
 | **Ansible AWX** | http://awx.k8s.local | Automation & config management |
 | **Paperclip** | https://paperclip.k8s.local | AI-agent organization/orchestration control plane |
-| **MCPO Gateway** | http://mcpo.k8s.local/docs | OpenAPI proxy for MCP servers |
-| **Context Forge** | http://mcp.k8s.local | Dynamic MCP server hub |
+| **Context Forge** | http://mcp.k8s.local | Single IBM Context Forge MCP gateway |
 
 ### Temporarily paused AI services (2026-10-19)
 
@@ -98,7 +97,7 @@ K8SHomelab/
 │   ├── grafana/         # Grafana + pre-built dashboards
 │   ├── prometheus/      # Prometheus HelmRelease + alerting rules
 │   ├── openwebui/       # Local LLM chat interface
-│   ├── mcp-servers/     # Context Forge, MCPO gateway, Ansible MCP
+│   ├── mcp-servers/     # IBM Context Forge gateway + native Streamable HTTP MCP backends
 │   ├── ansible/         # Ansible AWX operator deployment
 │   ├── n8n/             # n8n workflow automation
 │   └── ...              # Additional apps
@@ -113,8 +112,7 @@ K8SHomelab/
 
 This cluster runs a self-hosted **Model Context Protocol (MCP)** stack, making local and cloud LLMs agent-capable against real infrastructure:
 
-- **MCPO Gateway** — OpenAPI-compatible proxy that exposes MCP servers as REST endpoints, enabling any LLM client to call them without native MCP support
-- **Context Forge** — Dynamic MCP server hub for routing agent requests to the right backend
+- **IBM Context Forge** — Single MCP gateway routing all Streamable HTTP tool backends (Azure, ClickUp, GroupMe, Kubernetes, PostgreSQL, n8n) behind Virtual Servers
 - **OpenWebUI** — Frontend for local Ollama models with tool-use and agent pipeline support
 - **n8n** — Low-code AI workflow automation, integrated with MCP endpoints and external APIs
 - **Phoenix** — LLM observability: traces, evals, and prompt monitoring
@@ -138,7 +136,7 @@ flux get all -A
 
 ### Local DNS (add to `/etc/hosts` or Pi-hole)
 ```
-192.168.8.40 homepage.k8s.local openwebui.k8s.local grafana.k8s.local prometheus.k8s.local n8n.k8s.local changedetection.k8s.local mcpo.k8s.local mcp.k8s.local pgadmin.k8s.local qdrant.k8s.local awx.k8s.local jupyter.k8s.local phoenix.k8s.local mongo-express.k8s.local authentik.k8s.local redisinsight.k8s.local groupme.k8s.local paperclip.k8s.local
+192.168.8.40 homepage.k8s.local openwebui.k8s.local grafana.k8s.local prometheus.k8s.local n8n.k8s.local changedetection.k8s.local mcp.k8s.local pgadmin.k8s.local qdrant.k8s.local awx.k8s.local jupyter.k8s.local phoenix.k8s.local mongo-express.k8s.local authentik.k8s.local redisinsight.k8s.local groupme.k8s.local paperclip.k8s.local
 ```
 
 ---
@@ -188,7 +186,7 @@ flux get all -A
 | Secrets | SOPS + Age |
 | Monitoring | Prometheus, Grafana |
 | AI/LLM | OpenWebUI, Ollama, Phoenix |
-| MCP | MCPO, Context Forge |
+| MCP | IBM Context Forge |
 | Automation | n8n, Ansible AWX |
 | Agent orchestration | Paperclip |
 | Storage | Local PVs, PostgreSQL, Qdrant, Redis, MongoDB |
