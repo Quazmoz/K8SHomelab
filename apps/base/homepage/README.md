@@ -26,7 +26,7 @@ Homepage is split into two tabs so the dashboard can grow without becoming one l
 | Applications | Growth OS | n8n, Paperclip, SearXNG, changedetection.io, n8n Sandbox (internal runtime) |
 | Applications | Growth OS Storage | Actual directory bytes for three dedicated PVCs, plus shared backing-disk free space |
 | Applications | AI & LLM | OpenWebUI, Qdrant, Phoenix, OpenClaw; paused: LLaMA Factory, FreshRSS, LibreChat, Hermes |
-| Applications | MCP Tools | Context Forge, MCPO Gateway, Azure, GroupMe, ClickUp, Kubernetes, and Postgres MCP endpoints |
+| Applications | MCP Tools | IBM Context Forge gateway plus Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP endpoints |
 | Applications | DevOps | Grafana, Prometheus, Loki, Grafana Alloy; paused: Jenkins |
 | Applications | Operations | pgAdmin, RedisInsight, PostgreSQL and Redis backends; paused: Mongo Express |
 | Applications | Admin | Reserved for ingress-discovered administration tools when enabled |

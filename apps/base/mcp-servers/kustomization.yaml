@@ -2,8 +2,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: apps
 resources:
-  # === Context Forge - MCP Gateway ===
-  # Handles: GroupMe, Azure, ClickUp (SSE/HTTP servers with per-user auth)
+  # === IBM Context Forge — Single MCP Gateway ===
+  # All MCP backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) are
+  # exposed exclusively through IBM Context Forge (mcp.k8s.local).
+  # MCPO was retired on 2026-12-18 (mcpo/ kept unreferenced as historical archive).
   - contextforge/context-forge-auth.secret.enc.yaml
   - contextforge/context-forge-secrets.secret.enc.yaml
   - contextforge/context-forge.yaml
@@ -15,14 +17,8 @@ resources:
   - contextforge/azure-mcp-go-deployment.yaml
   - contextforge/kubernetes-mcp-server.yaml
   - contextforge/postgres-mcp.yaml
-  
+
   # === Ansible MCP Server ===
 #  - ansible-mcp/secret.enc.yaml       # Temporarily disabled
 #  - ansible-mcp/ansible-mcp-server.yaml
-  # === MCPO - MCP-to-OpenAPI Proxy ===
-  # Handles: Postgres, Kubernetes, Prometheus, FreshRSS, n8n (stdio servers)
-  - mcpo/mcpo-config.secret.enc.yaml
-  - mcpo/mcpo-rbac.yaml
-  - mcpo/mcpo-deployment.yaml
-  - mcpo/ingress.yaml
 

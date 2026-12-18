@@ -45,7 +45,7 @@ Visual workflow automation platform for integrations, MCP-connected automations,
 ## Dependencies
 
 - **Depends on:** PostgreSQL (if DB configured externally), local-storage (PV)
-- **Depended on by:** MCPO (n8n MCP tools), Homepage (monitoring), **OpenClaw (n8n skill)**
+- **Depended on by:** IBM Context Forge (native n8n Streamable HTTP MCP endpoint), Homepage (monitoring), **OpenClaw (n8n skill)**
 
 ## OpenClaw Integration
 

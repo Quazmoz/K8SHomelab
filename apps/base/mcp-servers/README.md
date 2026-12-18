@@ -1,149 +1,67 @@
 # MCP Servers
 
-Model Context Protocol (MCP) tools for OpenWebUI integration via **Context Forge** and **MCPO**.
+Model Context Protocol (MCP) tools for OpenWebUI and homelab agents, consolidated exclusively behind **IBM Context Forge** (`v1.1.3`).
+
+> **MCPO Retired (2026-12-18):** All MCP traffic now routes exclusively through IBM Context Forge using native Streamable HTTP backends. MCPO (`mcpo.k8s.local`) has been removed from GitOps, freeing ~1 GiB RAM on `orangepi6plus` and eliminating unauthenticated LAN ingress exposure.
 
 ## Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           OpenWebUI                                 │
-│  (Workspace → Tools → Auth Registration for GroupMe)               │
-└─────────────────────────────────────────────────────────────────────┘
-                    ↓                           ↓
-        ┌──────────────────────────┐   ┌──────────────────┐
-        │   Context Forge          │   │      MCPO        │
-        │   (MCP Gateway)          │   │  (OpenAPI Proxy) │
-        ├──────────────────────────┤   ├──────────────────┤
-        │ - GroupMe (per-user auth)│   │ - Postgres       │
-        │ - Azure (HTTP)           │   │ - Kubernetes     │
-        │ - ClickUp (SSE)          │   │ - Prometheus     │
-        │ Port: 4444               │   │ - FreshRSS       │
-        │ URL: mcp.k8s.local       │   │ - n8n            │
-        │                          │   │ Port: 8000       │
-        │                          │   │ URL: mcpo.k8s.lo │
-        └──────────────────────────┘   └──────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                             OpenWebUI                                   │
+│           (All MCP tools connected exclusively via Context Forge)       │
+└──────────────────────────────────┬──────────────────────────────────────┘
+                                   │ Streamable HTTP (/servers/<id>/mcp)
+┌──────────────────────────────────▼──────────────────────────────────────┐
+│                     IBM Context Forge (v1.1.3)                          │
+│              http://context-forge.apps.svc.cluster.local:4444           │
+│                       Admin UI: http://mcp.k8s.local                    │
+└───┬──────────┬──────────┬──────────┬──────────────┬──────────────┬──────┘
+    │          │          │          │              │              │
+┌───▼───┐  ┌───▼───┐  ┌───▼───┐  ┌───▼──────┐  ┌───▼──────┐  ┌───▼───┐
+│ Azure │  │ClickUp│  │GroupMe│  │Kubernetes│  │ Postgres │  │  n8n  │
+│  Go   │  │  MCP  │  │Backend│  │MCP v0.2.0│  │DBHub 2.3 │  │Native │
+│:8080  │  │ :5000 │  │ :5000 │  │  :8080   │  │  :8000   │  │ :5678 │
+│ /mcp  │  │ /mcp  │  │ /mcp  │  │  /mcp    │  │  /mcp    │  │/mcp.. │
+└───────┘  └───────┘  └───────┘  └──────────┘  └──────────┘  └───────┘
 ```
+
+## Active Gateways & Virtual Servers
+
+| Domain | Backend URL (Cluster-Internal) | Mode / Auth | Context Forge Virtual Server |
+|---|---|---|---|
+| **Kubernetes** | `http://kubernetes-mcp-server.apps.svc.cluster.local:8080/mcp` | Read-only RBAC (`v0.2.0`) | `/servers/615c1abfec6a4a588872c4d8f336a22d/mcp` |
+| **PostgreSQL** | `http://postgres-mcp.apps.svc.cluster.local:8000/mcp` | Read-only multi-DB (`dbhub:2.3.0`) | `/servers/8643457a298449f88a6a18188efead28/mcp` |
+| **n8n** | `http://n8n.apps.svc.cluster.local:5678/mcp-server/http` | Bearer (`mcp-server-api` key) | `/servers/8d6d3d1e0b674bc8a3dcb8d7fdb4f0ac/mcp` |
+| **Azure** | `http://azure-mcp-go.apps.svc.cluster.local:8080/mcp` | Internal | `/servers/b971117199c24f7884f5a370b17f7c1e/mcp` |
+| **ClickUp** | `http://clickup-mcp-server.apps.svc.cluster.local:5000/mcp` | Shared API key in backend | `/servers/7ea8227ae58043358efb11b23c9a68b9/mcp` |
+| **GroupMe** | `http://groupme-backend.apps.svc.cluster.local:5000/mcp` | `X-Upstream-Authorization` passthrough | `/servers/3fe5c4a5df1c48198005422a911686c1/mcp` |
 
 ## Directory Structure
 
 ```
 mcp-servers/
-├── contextforge/              # Context Forge gateway + custom MCP servers
-│   ├── context-forge.yaml           # Main deployment, service, ingress
-│   ├── context-forge-servers.yaml   # Server registration config
-│   ├── context-forge-rbac.yaml      # RBAC for Kubernetes access
-│   ├── context-forge-init.yaml      # Auto-registration job
-│   ├── groupme-backend.yaml         # GroupMe SSE backend (per-user auth)
-│   ├── clickup-mcp-server.yaml      # ClickUp SSE server
-│   ├── azure-mcp-go-deployment.yaml # Azure HTTP server
-│   ├── groupme-netpol.yaml          # Network policies
-│   └── openwebui-context-forge.json # OpenWebUI config (primary entry point)
-│
-├── mcpo/                      # MCPO proxy + Node.js MCP servers
-│   ├── mcpo-config.yaml             # MCPO configuration
-│   ├── mcpo-deployment.yaml         # Deployment + service
-│   ├── mcpo-rbac.yaml               # RBAC for Kubernetes access
-│   ├── ingress.yaml                 # Ingress for mcpo.k8s.local
-│   ├── openwebui-postgres-mcp.json  # OpenWebUI config
-│   ├── openwebui-kubernetes-mcp.json
-│   ├── openwebui-prometheus-mcp.json
-│   ├── openwebui-freshrss-mcp.json
-│   └── openwebui-n8n-mcp.json
-│
-├── legacy/                    # Deprecated/disabled resources
-│   ├── tanium-mcp-server.yaml       # Tanium server (disabled)
-│   ├── openwebui-tanium-mcp.json    # Tanium config (disabled)
-│   └── clickup-openapi.json         # Reference OpenAPI spec
-│
-├── kustomization.yaml         # Main kustomization (Flux sync)
-├── README.md                  # This file
-└── AUTH_WORKFLOW.md          # Per-user authentication details
+├── kustomization.yaml                      # Flux Kustomize resources (Context Forge stack only)
+├── README.md                               # This file
+├── AI_CONTEXT.md                           # AI agent maintenance context
+├── contextforge/
+│   ├── context-forge.yaml                  # IBM Context Forge v1.1.3 deployment, service, ingress
+│   ├── context-forge-servers.yaml          # Documented gateway & virtual server inventory
+│   ├── context-forge-rbac.yaml             # Context Forge RBAC
+│   ├── kubernetes-mcp-server.yaml          # Native Streamable HTTP read-only K8s MCP (orangepi6plus)
+│   ├── postgres-mcp.yaml                   # Bytebase DBHub read-only multi-DB Postgres MCP (orangepi6plus)
+│   ├── azure-mcp-go-deployment.yaml        # Azure Go MCP backend
+│   ├── clickup-mcp-server.yaml             # ClickUp MCP backend
+│   ├── groupme-backend.yaml                # GroupMe MCP backend
+│   └── groupme-netpol.yaml                 # GroupMe ingress NetworkPolicy
+├── ansible-mcp/                            # Disabled Ansible MCP server
+├── mcpo/                                   # Retired historical configs (unreferenced by Flux)
+└── legacy/                                 # Deprecated/reference resources
 ```
 
-## System Architecture
+## Security & Operations
 
-### Context Forge (Primary Gateway)
-- **Purpose**: Centralized MCP gateway with per-user authentication
-- **Servers**:
-  - **GroupMe** (SSE) - Custom backend with token encryption in Postgres
-  - **Azure** (HTTP) - Cloud resource management  
-  - **ClickUp** (SSE) - Task management
-- **Authentication**: JWT tokens, per-user header passthrough for GroupMe
-- **Port**: 4444 (internal cluster)
-- **Public URL**: `mcp.k8s.local`
-
-### MCPO (Node.js Tools Proxy)
-- **Purpose**: Expose Node.js-based MCP servers as OpenAPI endpoints
-- **Servers**:
-  - **Postgres** - Database inspection and queries
-  - **Kubernetes** - Cluster resource management
-  - **Prometheus** - Metrics and alerting queries
-  - **FreshRSS** - RSS feed reading
-  - **n8n** - Workflow automation
-- **Port**: 8000 (internal cluster)
-- **Public URL**: `mcpo.k8s.local`
-
-### No Overlap
-✅ Each server lives in ONE location only
-✅ No duplicate registrations between Context Forge and MCPO
-✅ Clear separation of concerns
-
-## OpenWebUI Configuration
-
-### Setup in OpenWebUI
-
-Import tool configs in OpenWebUI (`Workspace → Tools`):
-
-1. **Context Forge** (Primary gateway)
-   - File: `contextforge/openwebui-context-forge.json`
-   - Provides: GroupMe, Azure, ClickUp tools
-   - Auth: Basic (admin:password)
-
-2. **MCPO** (Node.js tools)
-   - Files: `mcpo/openwebui-*.json`
-   - Provides: Postgres, Kubernetes, Prometheus, FreshRSS, n8n
-
-### Per-User Authentication (GroupMe)
-
-GroupMe requires per-user token registration:
-
-1. Go to **Workspace → Tools → Auth Registration** (GroupMe tool settings)
-2. Paste your GroupMe token in **REGISTRATION_TOKEN**
-3. In chat, message: `Register Token`
-4. Backend securely stores your encrypted token in Postgres
-5. All future GroupMe calls use your token (auto-decrypted)
-
-See [AUTH_WORKFLOW.md](AUTH_WORKFLOW.md) for detailed flow.
-
-## Flux Sync
-
-Kustomization includes all resources in proper directory structure:
-- Context Forge: `contextforge/*`
-- MCPO: `mcpo/*`
-- Legacy (disabled): `legacy/*`
-
-Flux will auto-sync on commit to main branch.
-| **ClickUp** | MCP Server | 5000 | `http://clickup-mcp-server.apps.svc.cluster.local:5000` | None (Shared Key) |
-
-## Quick Start for GroupMe Auth
-
-1.  **Configure Token**:
-    *   In OpenWebUI, go to **Workspace** -> **Tools** -> **Auth Registration**.
-    *   Click the **Gear Icon** (User Settings).
-    *   Paste your GroupMe Access Token in `REGISTRATION_TOKEN`.
-    *   Click **Save**.
-
-2.  **Register**:
-    *   Open a new chat.
-    *   Type: **"Register my GroupMe token"**.
-    *   Wait for success message.
-
-3.  **Cleanup**:
-    *   Go back to **Workspace** -> **Tools** -> **Auth Registration** settings.
-    *   Delete your token from `REGISTRATION_TOKEN` (it's now safely stored in the backend).
-
-4.  **Use Tools**:
-    *   "List my GroupMe groups"
-    *   "Send a message to 'Family': Hello!"
-
-2026-10-21 maintenance: ContextForge is pinned to `v1.1.0` and uses Recreate to stop old writers before migrations. Authentication, grants, upstream registrations, and storage are preserved; rollback requires compatible database recovery rather than only changing the image.
+- **Single Entry Point:** Only IBM Context Forge (`http://mcp.k8s.local`) is exposed internally for MCP administration; backend MCP servers remain ClusterIP-only (GroupMe additionally denies direct ingress via NetworkPolicy).
+- **SSRF Protection:** Context Forge keeps `SSRF_PROTECTION_ENABLED=true` with `SSRF_ALLOWED_NETWORKS=["10.96.0.0/12", "10.244.0.0/16"]` so only Kubernetes Service/Pod CIDRs are reachable.
+- **Read-Only Infrastructure MCP:** Both `kubernetes-mcp-server` (`read_only = true` + read-only ClusterRole) and `postgres-mcp` (`readonly = true`, `max_rows = 500` across `postgres`, `openwebui_db`, `context_forge`, `grafana_db`, `groupme_tokens`, `azure_mcp_go`) prevent accidental mutations.
+- **Database Migrations:** Context Forge uses `strategy: Recreate` so only one replica writes during schema migrations. Always back up PostgreSQL before upgrading.

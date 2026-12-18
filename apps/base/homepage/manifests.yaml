@@ -272,42 +272,40 @@ data:
         - Context Forge:
             href: http://mcp.k8s.local
             icon: mdi-connection
-            description: MCP Gateway & Admin
+            description: Single IBM Context Forge MCP Gateway & Admin
             siteMonitor: http://context-forge.apps.svc.cluster.local:4444/health
-            statusStyle: dot
-        - MCPO Gateway:
-            href: http://mcpo.k8s.local/docs
-            icon: mdi-api
-            description: MCP-to-OpenAPI proxy (LAN access; no ingress auth)
-            siteMonitor: http://mcpo.apps.svc.cluster.local:8000/openapi.json
             statusStyle: dot
         - Azure MCP:
             href: http://mcp.k8s.local
             icon: mdi-microsoft-azure
-            description: Internal Azure integration (manage in Context Forge)
+            description: Internal Azure integration (via Context Forge)
             siteMonitor: http://azure-mcp-go.apps.svc.cluster.local:8080/health
             statusStyle: dot
         - GroupMe MCP:
-            href: http://groupme.k8s.local
+            href: http://mcp.k8s.local
             icon: mdi-message-text
-            description: GroupMe Integration
+            description: GroupMe integration (via Context Forge)
             siteMonitor: http://groupme-backend.apps.svc.cluster.local:5000/health
             statusStyle: dot
         - ClickUp MCP:
             href: http://mcp.k8s.local
             icon: mdi-checkbox-marked-circle
-            description: Internal ClickUp integration (TCP health only)
+            description: Internal ClickUp integration (via Context Forge; TCP probe only)
         - Kubernetes MCP:
-            href: http://mcpo.k8s.local/kubernetes/docs
+            href: http://mcp.k8s.local
             icon: si-kubernetes
-            description: K8s Management
-            siteMonitor: http://mcpo.apps.svc.cluster.local:8000/kubernetes/openapi.json
+            description: Read-only K8s & Flux MCP (via Context Forge)
+            siteMonitor: http://kubernetes-mcp-server.apps.svc.cluster.local:8080/healthz
             statusStyle: dot
         - Postgres MCP:
-            href: http://mcpo.k8s.local/postgres/docs
+            href: http://mcp.k8s.local
             icon: si-postgresql
-            description: Database Tool
-            siteMonitor: http://mcpo.apps.svc.cluster.local:8000/postgres/openapi.json
+            description: Read-only multi-DB Postgres MCP (via Context Forge; TCP probe only)
+        - n8n MCP:
+            href: http://mcp.k8s.local
+            icon: n8n.png
+            description: Native n8n Streamable HTTP MCP (via Context Forge)
+            siteMonitor: http://n8n.apps.svc.cluster.local:5678/healthz
             statusStyle: dot
 
     - DevOps:

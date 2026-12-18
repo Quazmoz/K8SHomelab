@@ -4,25 +4,26 @@
 
 ## Purpose
 
-Multi-component MCP (Model Context Protocol) integration layer. Provides AI tools to OpenWebUI via Context Forge gateway, MCPO proxy, and several specialized MCP servers.
+Single-gateway Model Context Protocol (MCP) integration layer powered exclusively by **IBM Context Forge** (`mcp.k8s.local`). Provides all AI tools to OpenWebUI and other clients via native Streamable HTTP backends behind Context Forge Virtual Servers.
 
 ## Architecture
 
-- **Type:** Multi-component (7 sub-deployments across 3 subdirectories)
+- **Type:** Multi-component (6 active Streamable HTTP MCP backends behind 1 central gateway)
 - **Namespace:** `apps`
-- **Gateway:** Context Forge (`mcp.k8s.local`) — central MCP gateway with per-user auth
-- **Proxy:** MCPO (`mcpo.k8s.local`) — MCP-to-OpenAPI proxy
+- **Gateway:** IBM Context Forge `v1.1.3` (`mcp.k8s.local`, port 4444) — sole MCP gateway with per-user header passthrough (`X-Authenticated-User`, `X-Upstream-Authorization`) and in-cluster SSRF allowlist (`10.96.0.0/12`, `10.244.0.0/16`)
+- **Retired:** MCPO (`mcpo.k8s.local`) was retired on 2026-12-18 to eliminate 15 stdio `npx` subprocesses (~1 GiB RAM on `orangepi6plus`) and remove unauthenticated LAN ingress exposure.
 
 ### Sub-Deployments
 
-| Component | Image | Port | URL |
-|-----------|-------|------|-----|
-| Context Forge | `ghcr.io/ibm/mcp-context-forge:v1.0.0-RC1` | 4444 | `http://mcp.k8s.local` |
-| GroupMe Backend | `quazmoz/quazmoz:groupme` | 5000 | `http://groupme.k8s.local` |
-| ClickUp MCP | `quazmoz/quazmoz:clickup` | 5000 | internal |
-| Azure MCP Go | `quazmoz/quazmoz:azure` | 8080 | internal |
-| MCPO | `ghcr.io/open-webui/mcpo` (SHA) | 8000 | `http://mcpo.k8s.local` |
-| Ansible MCP | `quazmoz/quazmoz:ansible-mcp` | 5000 | internal |
+| Component | Image | Node | Endpoint (Cluster-Internal) |
+|---|---|---|---|
+| **IBM Context Forge** | `ghcr.io/ibm/mcp-context-forge:v1.1.3` (digest-pinned) | `quinn-hpprobook430g6` | `http://context-forge.apps.svc.cluster.local:4444` (`http://mcp.k8s.local`) |
+| **Azure MCP Go** | `quazmoz/quazmoz:azure` | `quinn-hpprobook430g6` | `http://azure-mcp-go.apps.svc.cluster.local:8080/mcp` |
+| **ClickUp MCP** | `quazmoz/quazmoz:clickup` | `quinn-hpprobook430g6` | `http://clickup-mcp-server.apps.svc.cluster.local:5000/mcp` |
+| **GroupMe Backend** | `quazmoz/quazmoz:groupme` | `quinn-hpprobook430g6` | `http://groupme-backend.apps.svc.cluster.local:5000/mcp` |
+| **Kubernetes MCP** | `quay.io/containers/kubernetes_mcp_server:v0.2.0` (digest-pinned) | `orangepi6plus` | `http://kubernetes-mcp-server.apps.svc.cluster.local:8080/mcp` (read-only) |
+| **Postgres MCP** | `docker.io/bytebase/dbhub:2.3.0` (digest-pinned) | `orangepi6plus` | `http://postgres-mcp.apps.svc.cluster.local:8000/mcp` (read-only multi-DB) |
+| **n8n MCP** | *(built-in to n8n)* | `quinn-hpprobook430g6` | `http://n8n.apps.svc.cluster.local:5678/mcp-server/http` (bearer token) |
 
 ## Directory Structure
 
@@ -30,31 +31,28 @@ Multi-component MCP (Model Context Protocol) integration layer. Provides AI tool
 mcp-servers/
 ├── kustomization.yaml
 ├── README.md
-├── contextforge/     # Context Forge + GroupMe + ClickUp + Azure
-├── mcpo/             # MCPO proxy + README
-├── ansible-mcp/      # Ansible MCP server
+├── AI_CONTEXT.md
+├── contextforge/     # IBM Context Forge + all native Streamable HTTP MCP backends
+├── ansible-mcp/      # Disabled Ansible MCP server
+├── mcpo/             # Retired (unreferenced by kustomization.yaml)
 ├── legacy/           # Disabled/reference resources
-└── standalone/       # Standalone MCP tools
+└── standalone/       # Standalone reference configs
 ```
 
 ## Key Details
 
-- Context Forge has dedicated RBAC for Kubernetes API access
-- MCPO has RBAC and is protected by Authentik forward-auth on ingress
-- GroupMe has network policies restricting egress
-- Multiple secrets required: `context-forge-secrets`, `azure-mcp-credentials`, `clickup-mcp-credentials`, `groupme-mcp-secret`, `n8n-mcp-credentials`, `ansible-mcp-secrets`, `mcpo-config`
+- `kubernetes-mcp-server` runs with `read_only = true` and a dedicated least-privilege `kubernetes-mcp-cluster-reader` ClusterRole (pods, workloads, networking, storage, metrics, and Flux CRDs — `get/list/watch` only).
+- `postgres-mcp` (Bytebase DBHub) serves read-only SQL and schema search across all 6 active PostgreSQL databases (`postgres`, `openwebui_db`, `context_forge`, `grafana_db`, `groupme_tokens`, `azure_mcp_go`) via `${PG_PASSWORD}` interpolation from `postgres-credentials`.
+- `context-forge` keeps `SSRF_PROTECTION_ENABLED=true` while allowing only cluster Service/Pod CIDRs (`SSRF_ALLOWED_NETWORKS=["10.96.0.0/12", "10.244.0.0/16"]`).
+- GroupMe uses `NetworkPolicy` to deny direct external ingress and receives per-user tokens from OpenWebUI via Context Forge `X-Upstream-Authorization` passthrough.
+- Multiple secrets required: `context-forge-secrets`, `context-forge-auth`, `postgres-credentials`, `azure-mcp-credentials`, `clickup-mcp-credentials`, `groupme-mcp-secret`, `n8n-mcp-credentials`.
 
 ## Dependencies
 
-- **Depends on:** PostgreSQL (Context Forge DB, GroupMe tokens), Redis (Context Forge cache), Authentik (MCPO auth), Prometheus (monitoring), n8n (MCPO tools), local-storage
-- **Depended on by:** OpenWebUI (MCP tools), Homepage (monitoring)
+- **Depends on:** PostgreSQL (`context_forge`, `groupme_tokens`, `azure_mcp_go`, etc.), Redis (Context Forge cache), n8n (native MCP endpoint), local-storage
+- **Depended on by:** OpenWebUI (all MCP connections routed through Context Forge Virtual Servers), Homepage (monitoring), Prometheus (`MCPGateway*` alerts)
 
-## Modification Notes
+## Maintenance Notes
 
-- Context Forge server registrations are GUI-configured (not in git)
-- MCPO tool configs are in its Secret — edit with care
-- Adding a new MCP server: create deployment in appropriate subdirectory, add to kustomization.yaml
-- GroupMe network policy may need updating if new egress targets are added
-- See `README.md` in this directory for detailed MCP setup guide
-
-2026-10-21 maintenance: ContextForge is pinned to `v1.1.0` and uses Recreate to stop old writers before migrations. Authentication, grants, upstream registrations, and storage are preserved; rollback requires compatible database recovery rather than only changing the image.
+- 2026-10-21: ContextForge pinned with `Recreate` strategy to stop old writers before migrations.
+- 2026-12-18: Upgraded ContextForge to `v1.1.3` (digest-pinned); retired MCPO; deployed native Streamable HTTP `kubernetes-mcp-server` (`v0.2.0`) and `postgres-mcp` (`bytebase/dbhub:2.3.0`) on `orangepi6plus`; registered all 6 active backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) and Virtual Servers in Context Forge; migrated OpenWebUI `tool_server.connections` exclusively to Context Forge.

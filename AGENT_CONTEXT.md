@@ -97,10 +97,11 @@ flux reconcile kustomization apps --with-source
 
 ## MCP Integration
 
-Azure MCP is available via **mcpo** (MCP-to-OpenAPI proxy):
-- URL: `http://mcpo.apps.svc.cluster.local:8000`
-- Swagger: `http://mcpo.k8s.local/docs`
-- OpenWebUI integration: Admin Settings → External Tools → OpenAPI
+All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`; MCPO retired 2026-12-18):
+- Cluster URL: `http://context-forge.apps.svc.cluster.local:4444`
+- Admin UI: `http://mcp.k8s.local`
+- Backends (native Streamable HTTP): Azure, ClickUp, GroupMe (`X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only), Postgres (`bytebase/dbhub:2.3.0` read-only multi-DB), and n8n (native `/mcp-server/http`)
+- OpenWebUI connects exclusively to Context Forge Virtual Servers (`/servers/<id>/mcp`)
 
 ## Important Configuration Details
 

@@ -27,7 +27,7 @@ OpenWebUI is the primary AI chat interface for the homelab. It connects to LLM b
 | LLM Backend | `llama-cpp.apps.svc.cluster.local:11434/v1` (OpenAI-compatible) |
 | Vector DB (RAG) | Qdrant (`qdrant.apps.svc.cluster.local:6333`) |
 | Traces (OTEL) | Phoenix (`phoenix.apps.svc.cluster.local:4317` gRPC) |
-| MCP Tools | Via Context Forge and MCPO |
+| MCP Tools | Exclusively via IBM Context Forge Virtual Servers |
 
 ## RAG Configuration
 
