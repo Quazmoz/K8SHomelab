@@ -133,6 +133,10 @@ spec:
           value: "true"
         - name: DEFAULT_PASSTHROUGH_HEADERS
           value: '["X-Authenticated-User", "Authorization", "X-Upstream-Authorization"]'
+        # Keep SSRF protection active while allowing in-cluster Service/Pod CIDRs
+        # so Context Forge can reach internal *.apps.svc.cluster.local MCP backends.
+        - name: SSRF_ALLOWED_NETWORKS
+          value: '["10.96.0.0/12", "10.244.0.0/16"]'
         
         # Pass through existing MCP credentials for servers that need them
         # Azure MCP
