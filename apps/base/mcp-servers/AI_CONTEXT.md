@@ -17,7 +17,8 @@ Single-gateway Model Context Protocol (MCP) integration layer powered exclusivel
 
 | Component | Image | Node | Endpoint (Cluster-Internal) |
 |---|---|---|---|
-| **IBM Context Forge** | `ghcr.io/ibm/mcp-context-forge:v1.1.3` (digest-pinned) | `quinn-hpprobook430g6` | `http://context-forge.apps.svc.cluster.local:4444` (`http://mcp.k8s.local`) |
+| **IBM Context Forge** | `ghcr.io/ibm/mcp-context-forge:v1.1.3` (digest-pinned) | `quinn-hpprobook430g6` | `http://context-forge.apps.svc.cluster.local:4444` (`/servers`, `/mcp`, `/sse`, `/health` on `mcp.k8s.local`) |
+| **ContextForge Web UI** | `ghcr.io/contextforge-org/contextforge-web-ui:0.4.0` (digest-pinned) | `orangepi6plus` | `http://mcp.k8s.local` (BFF on `:3000`, Redis DB `/1`; replaces deprecated Admin UI) |
 | **Azure MCP Go** | `quazmoz/quazmoz:azure` | `quinn-hpprobook430g6` | `http://azure-mcp-go.apps.svc.cluster.local:8080/mcp` |
 | **ClickUp MCP** | `quazmoz/quazmoz:clickup` | `quinn-hpprobook430g6` | `http://clickup-mcp-server.apps.svc.cluster.local:5000/mcp` |
 | **GroupMe Backend** | `quazmoz/quazmoz:groupme` | `quinn-hpprobook430g6` | `http://groupme-backend.apps.svc.cluster.local:5000/mcp` |

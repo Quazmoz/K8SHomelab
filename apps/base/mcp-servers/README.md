@@ -45,7 +45,8 @@ mcp-servers/
 ├── README.md                               # This file
 ├── AI_CONTEXT.md                           # AI agent maintenance context
 ├── contextforge/
-│   ├── context-forge.yaml                  # IBM Context Forge v1.1.3 deployment, service, ingress
+│   ├── context-forge.yaml                  # IBM Context Forge v1.1.3 API gateway, service, ingress
+│   ├── context-forge-web-ui.yaml           # ContextForge Web UI v0.4.0 BFF+SPA (orangepi6plus; replaces deprecated Admin UI)
 │   ├── context-forge-servers.yaml          # Documented gateway & virtual server inventory
 │   ├── context-forge-rbac.yaml             # Context Forge RBAC
 │   ├── kubernetes-mcp-server.yaml          # Native Streamable HTTP read-only K8s MCP (orangepi6plus)

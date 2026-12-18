@@ -9,6 +9,7 @@ resources:
   - contextforge/context-forge-auth.secret.enc.yaml
   - contextforge/context-forge-secrets.secret.enc.yaml
   - contextforge/context-forge.yaml
+  - contextforge/context-forge-web-ui.yaml
   - contextforge/context-forge-servers.yaml
   - contextforge/context-forge-rbac.yaml
   - contextforge/groupme-backend.yaml

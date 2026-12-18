@@ -1,0 +1,104 @@
+# IBM ContextForge Web UI (v0.4.0 — React SPA + Fastify BFF)
+# Replaces the deprecated built-in Admin UI (EOS 2027-01-27).
+# Docs: https://github.com/contextforge-org/contextforge-web-ui
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: context-forge-web-ui
+  namespace: apps
+  labels:
+    app: context-forge-web-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: context-forge-web-ui
+  template:
+    metadata:
+      labels:
+        app: context-forge-web-ui
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: orangepi6plus
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: context-forge-web-ui
+          image: ghcr.io/contextforge-org/contextforge-web-ui:0.4.0@sha256:7bd4a10a4723f19a20887d2c850286985c5d2057b63b11814236f161af4ca7d4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "3000"
+            - name: HOST
+              value: "0.0.0.0"
+            - name: CONTEXTFORGE_URL
+              value: "http://context-forge.apps.svc.cluster.local:4444"
+            - name: CONTEXTFORGE_AUTH_HEADER_NAME
+              value: "Authorization"
+            # Isolated Redis DB index (/1) for BFF session storage (gateway uses /0)
+            - name: REDIS_URL
+              value: "redis://redis.apps.svc.cluster.local:6379/1"
+            - name: REDIS_KEY_PREFIX
+              value: "bff"
+            - name: SESSION_TTL_SECONDS
+              value: "86400"
+            # Plain HTTP LAN ingress behind Traefik (http://mcp.k8s.local)
+            - name: COOKIE_SECURE
+              value: "false"
+            - name: TRUST_PROXY
+              value: "true"
+            - name: PUBLIC_ORIGIN
+              value: "http://mcp.k8s.local"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "20m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: context-forge-web-ui
+  namespace: apps
+  labels:
+    app: context-forge-web-ui
+spec:
+  type: ClusterIP
+  selector:
+    app: context-forge-web-ui
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

@@ -71,11 +71,13 @@ spec:
         - name: DATABASE_URL
           value: "postgresql+psycopg://postgres:$(DB_PASSWORD)@postgres-service.apps.svc.cluster.local:5432/context_forge"
         
-        # Admin UI
+        # Legacy Admin UI disabled (EOS 2027-01-27); replaced by context-forge-web-ui pod
         - name: MCPGATEWAY_UI_ENABLED
-          value: "true"
+          value: "false"
         - name: MCPGATEWAY_ADMIN_API_ENABLED
           value: "true"
+        - name: UI_BASE_URL
+          value: "http://mcp.k8s.local"
         
         # Authentication
         - name: AUTH_REQUIRED
@@ -103,9 +105,13 @@ spec:
         - name: AUTH_USER_CLAIM
           value: "email"
         
-        # Platform Admin
+        # Platform Admin (.lan passes Pydantic EmailStr validation on /auth/login; .local is rejected)
         - name: PLATFORM_ADMIN_EMAIL
-          value: "admin@k8s.local"
+          value: "admin@homelab.lan"
+        - name: ADMIN_REQUIRE_PASSWORD_CHANGE_ON_BOOTSTRAP
+          value: "false"
+        - name: REQUIRE_PASSWORD_CHANGE_FOR_DEFAULT_PASSWORD
+          value: "false"
         - name: PLATFORM_ADMIN_PASSWORD
           valueFrom:
             secretKeyRef:
@@ -260,10 +266,40 @@ spec:
   - host: mcp.k8s.local
     http:
       paths:
-      - path: /
+      # Direct MCP protocol & gateway health endpoints go to the ContextForge API
+      - path: /servers
         pathType: Prefix
         backend:
           service:
             name: context-forge
             port:
               number: 4444
+      - path: /mcp
+        pathType: Prefix
+        backend:
+          service:
+            name: context-forge
+            port:
+              number: 4444
+      - path: /sse
+        pathType: Prefix
+        backend:
+          service:
+            name: context-forge
+            port:
+              number: 4444
+      - path: /health
+        pathType: Exact
+        backend:
+          service:
+            name: context-forge
+            port:
+              number: 4444
+      # Web UI (/, /app/*, /auth/*, /api/*, /healthz) served by context-forge-web-ui BFF
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: context-forge-web-ui
+            port:
+              number: 3000
