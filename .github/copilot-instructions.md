@@ -13,7 +13,7 @@ Domain-specific skills are available in `.github/skills/` for specialized tasks:
 | `k8s-deployment` | Adding/modifying apps, writing manifests, full deployment lifecycle |
 | `flux-gitops` | Flux reconciliation, SOPS secrets, HelmRelease debugging, GitOps workflow |
 | `homelab-troubleshooting` | Pod crashes, networking issues, DNS failures, Calico/WireGuard problems |
-| `mcp-integration` | Adding MCP servers, Context Forge/MCPO setup, OpenWebUI tool connections |
+| `mcp-integration` | Adding MCP servers, IBM Context Forge setup, OpenWebUI tool connections |
 | `homelab-storage` | PersistentVolumes, PVCs, storage classes, backup/restore operations |
 
 Each app directory also contains `AI_CONTEXT.md` with deployment-specific context and the rule: **if you modify files in a deployment, update its AI_CONTEXT.md and README.md**.
@@ -69,10 +69,12 @@ Each app directory also contains `AI_CONTEXT.md` with deployment-specific contex
 | | LlamaCpp | internal (ollama API) | `apps/base/llama-cpp/` |
 | | OpenClaw | `http://openclaw.k8s.local` | `apps/base/openclaw/` |
 | **MCP Tools** | Context Forge | `http://mcp.k8s.local` | `apps/base/mcp-servers/contextforge/` |
-| | GroupMe MCP | `http://groupme.k8s.local` | `apps/base/mcp-servers/contextforge/` |
-| | ClickUp MCP | internal (SSE) | `apps/base/mcp-servers/contextforge/` |
-| | MCPO Proxy | `http://mcpo.k8s.local` | `apps/base/mcp-servers/mcpo/` |
-| | Ansible MCP | internal | `apps/base/mcp-servers/ansible-mcp/` |
+| | GroupMe MCP | internal (Streamable HTTP) | `apps/base/mcp-servers/contextforge/` |
+| | ClickUp MCP | internal (Streamable HTTP) | `apps/base/mcp-servers/contextforge/` |
+| | Azure MCP Go | internal (Streamable HTTP) | `apps/base/mcp-servers/contextforge/` |
+| | Kubernetes MCP | internal (Streamable HTTP) | `apps/base/mcp-servers/contextforge/` |
+| | Postgres MCP | internal (Streamable HTTP) | `apps/base/mcp-servers/contextforge/` |
+| | Ansible MCP | internal (disabled) | `apps/base/mcp-servers/ansible-mcp/` |
 | **DevOps** | n8n | `http://n8n.k8s.local` | `apps/base/n8n/` |
 | | Ansible AWX | `http://awx.k8s.local` | `apps/base/ansible/` |
 | **Monitoring** | Grafana | `http://grafana.k8s.local` | `apps/base/grafana/` |
@@ -157,9 +159,8 @@ K8SHomelab/
 │   │   ├── *-secrets.yaml        # Secrets (not in git)
 │   │   └── helm-release.yaml     # Helm releases (if applicable)
 │   └── mcp-servers/              # MCP integration
-│       ├── contextforge/         # Context Forge gateway
-│       ├── mcpo/                 # MCPO OpenAPI proxy
-│       ├── ansible-mcp/          # Ansible MCP Server
+│       ├── contextforge/         # IBM Context Forge gateway + Streamable HTTP backends
+│       ├── ansible-mcp/          # Ansible MCP Server (disabled)
 │       └── legacy/               # Disabled/reference resources
 │   ├── dns/                      # AdGuard Home
 │   ├── openclaw/                 # OpenClaw autonomous AI agent
@@ -230,24 +231,21 @@ K8SHomelab/
 ## MCP Integration Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           OpenWebUI                                 │
-│                    (Workspace → Tools)                              │
-└─────────────────────────────────────────────────────────────────────┘
-                    ↓                           ↓
-        ┌──────────────────────────┐   ┌──────────────────┐
-        │   Context Forge          │   │      MCPO        │
-        │   (MCP Gateway)          │   │  (OpenAPI Proxy) │
-        ├──────────────────────────┤   ├──────────────────┤
-        │ - GroupMe (per-user auth)│   │ - Postgres       │
-        │ - Azure (HTTP)           │   │ - Kubernetes     │
-        │ - ClickUp (SSE)          │   │ - Prometheus     │
-        │ Port: 4444               │   │ - n8n            │
-        │ URL: mcp.k8s.local       │   │ Port: 8000       │
-        │                          │   │ URL: mcpo.k8s.lo │
-        └──────────────────────────┘   └──────────────────┘
-
-        (Other direct MCP servers: Ansible MCP - `ansible-mcp-server`)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                             OpenWebUI                                   │
+│           (All MCP tools connected exclusively via Context Forge)       │
+└──────────────────────────────────┬──────────────────────────────────────┘
+                                   │ Streamable HTTP (/servers/<id>/mcp)
+┌──────────────────────────────────▼──────────────────────────────────────┐
+│                     IBM Context Forge (v1.1.3)                          │
+│              http://context-forge.apps.svc.cluster.local:4444           │
+│                       Web UI: http://mcp.k8s.local                      │
+└───┬──────────┬──────────┬──────────┬──────────────┬──────────────┬──────┘
+    │          │          │          │              │              │
+┌───▼───┐  ┌───▼───┐  ┌───▼───┐  ┌───▼──────┐  ┌───▼──────┐  ┌───▼───┐
+│ Azure │  │ClickUp│  │GroupMe│  │Kubernetes│  │ Postgres │  │  n8n  │
+│  Go   │  │  MCP  │  │Backend│  │MCP v0.2.0│  │DBHub 2.3 │  │Native │
+└───────┘  └───────┘  └───────┘  └──────────┘  └──────────┘  └───────┘
 ```
 
 > See `apps/base/mcp-servers/README.md` for detailed MCP setup.
@@ -352,7 +350,7 @@ flux reconcile helmrelease <name> -n apps --with-source
 Add to your local machine's hosts file:
 
 ```
-192.168.8.40 homepage.k8s.local openwebui.k8s.local grafana.k8s.local prometheus.k8s.local n8n.k8s.local mcpo.k8s.local mcp.k8s.local pgadmin.k8s.local qdrant.k8s.local jupyter.k8s.local phoenix.k8s.local awx.k8s.local mongo-express.k8s.local authentik.k8s.local redisinsight.k8s.local groupme.k8s.local openclaw.k8s.local
+192.168.8.40 homepage.k8s.local openwebui.k8s.local grafana.k8s.local prometheus.k8s.local n8n.k8s.local mcp.k8s.local pgadmin.k8s.local qdrant.k8s.local jupyter.k8s.local phoenix.k8s.local awx.k8s.local mongo-express.k8s.local authentik.k8s.local redisinsight.k8s.local groupme.k8s.local openclaw.k8s.local
 ```
 
 ---

@@ -5,7 +5,6 @@ resources:
   # === IBM Context Forge — Single MCP Gateway ===
   # All MCP backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) are
   # exposed exclusively through IBM Context Forge (mcp.k8s.local).
-  # MCPO was retired on 2026-12-18 (mcpo/ kept unreferenced as historical archive).
   - contextforge/context-forge-auth.secret.enc.yaml
   - contextforge/context-forge-secrets.secret.enc.yaml
   - contextforge/context-forge.yaml

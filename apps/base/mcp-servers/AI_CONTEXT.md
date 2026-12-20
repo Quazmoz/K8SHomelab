@@ -11,7 +11,6 @@ Single-gateway Model Context Protocol (MCP) integration layer powered exclusivel
 - **Type:** Multi-component (6 active Streamable HTTP MCP backends behind 1 central gateway)
 - **Namespace:** `apps`
 - **Gateway:** IBM Context Forge `v1.1.3` (`mcp.k8s.local`, port 4444) — sole MCP gateway with per-user header passthrough (`X-Authenticated-User`, `X-Upstream-Authorization`) and in-cluster SSRF allowlist (`10.96.0.0/12`, `10.244.0.0/16`)
-- **Retired:** MCPO (`mcpo.k8s.local`) was retired on 2026-12-18 to eliminate 15 stdio `npx` subprocesses (~1 GiB RAM on `orangepi6plus`) and remove unauthenticated LAN ingress exposure.
 
 ### Sub-Deployments
 
@@ -35,7 +34,6 @@ mcp-servers/
 ├── AI_CONTEXT.md
 ├── contextforge/     # IBM Context Forge + all native Streamable HTTP MCP backends
 ├── ansible-mcp/      # Disabled Ansible MCP server
-├── mcpo/             # Retired (unreferenced by kustomization.yaml)
 ├── legacy/           # Disabled/reference resources
 └── standalone/       # Standalone reference configs
 ```
@@ -56,4 +54,5 @@ mcp-servers/
 ## Maintenance Notes
 
 - 2026-10-21: ContextForge pinned with `Recreate` strategy to stop old writers before migrations.
-- 2026-12-18: Upgraded ContextForge to `v1.1.3` (digest-pinned); retired MCPO; deployed native Streamable HTTP `kubernetes-mcp-server` (`v0.2.0`) and `postgres-mcp` (`bytebase/dbhub:2.3.0`) on `orangepi6plus`; registered all 6 active backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) and Virtual Servers in Context Forge; migrated OpenWebUI `tool_server.connections` exclusively to Context Forge.
+- 2026-12-18: Upgraded ContextForge to `v1.1.3` (digest-pinned); deployed native Streamable HTTP `kubernetes-mcp-server` (`v0.2.0`) and `postgres-mcp` (`bytebase/dbhub:2.3.0`) on `orangepi6plus`; registered all 6 active backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) and Virtual Servers in Context Forge; migrated OpenWebUI `tool_server.connections` exclusively to Context Forge.
+- 2026-12-20: Removed the retired `mcpo/` manifest directory and remaining legacy proxy files after verifying full live migration to IBM Context Forge.

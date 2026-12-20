@@ -1,5 +1,4 @@
-# Context Forge - MCP Gateway
-# Replaces mcpo for centralized MCP server management with per-user auth
+# IBM Context Forge — Deployment, Service, and Ingress
 # Docs: https://ibm.github.io/mcp-context-forge/
 ---
 apiVersion: v1
@@ -36,7 +35,6 @@ spec:
       labels:
         app: context-forge
     spec:
-      # Match existing mcpo node selector for consistency
       nodeSelector:
         kubernetes.io/hostname: quinn-hpprobook430g6
       serviceAccountName: context-forge
@@ -235,7 +233,7 @@ spec:
     targetPort: 4444
     name: http
 ---
-# Internal ingress (same pattern as mcpo)
+# Internal ingress for IBM Context Forge
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

@@ -14,9 +14,8 @@ A technical deep-dive into how we secured a Model Context Protocol (MCP) server 
 ### 2:00 - Part 1: Identity & Authentication (The Front Door)
 *   **Concept**: Zero Trust. No one talks to the API without a badge.
 *   **Implementation**: 
-    *   Show **Authentik** running in K8s.
-    *   Show `mcpo/ingress.yaml` with Nginx Annotations.
-    *   **Demo**: Try to curl `mcpo.k8s.local` -> 302 Redirect -> Authentik Login -> Success.
+    *   Show **IBM Context Forge** (`contextforge/context-forge.yaml`) with JWT auth, `X-Upstream-Authorization` header passthrough, and in-cluster SSRF allowlist.
+    *   Show `groupme-netpol.yaml` denying direct external ingress to the GroupMe MCP backend.
 *   **Standard Fulfilled**: §2a (Managed Identities/Auth), §4c (Access Logging).
 
 ### 5:00 - Part 2: Data Protection (Secrets Management)
@@ -24,14 +23,14 @@ A technical deep-dive into how we secured a Model Context Protocol (MCP) server 
 *   **Implementation**:
     *   Show `authentik-secrets.yaml` (Base64 encoded but plain in Cluster).
     *   **The Fix**: **SOPS + Age**. 
-    *   Show `mcpo-config.secret.enc.yaml`. It's encrypted!
+    *   Show `context-forge-secrets.secret.enc.yaml` and `context-forge-auth.secret.enc.yaml`. They're encrypted!
     *   Explain how Flux decrypts it inside the cluster using the Private Key.
 *   **Standard Fulfilled**: §3c (Secrets never provided to AI model directly).
 
 ### 8:00 - Part 3: Least Privilege (RBAC)
 *   **Concept**: If the specific Agent is compromised, what can it do?
 *   **Implementation**:
-    *   Show `mcpo-rbac.yaml`.
+    *   Show `kubernetes-mcp-server.yaml` (`kubernetes-mcp-cluster-reader` ClusterRole + `read_only = true`).
     *   Highlight: `verbs: ["get", "list"]` (Read Only).
     *   Highlight: **NO** `secrets` access. The Agent can find Pods, but can't steal API Keys.
 *   **Standard Fulfilled**: §1a (Least Privilege), §1b (Separation of Duties).
@@ -60,7 +59,7 @@ nginx.ingress.kubernetes.io/auth-url: "http://authentik.apps.svc.cluster.local:9
 
 ### SOPS Command
 ```bash
-sops -e -i mcpo-config.secret.enc.yaml
+sops -e -i context-forge-secrets.secret.enc.yaml
 ```
 
 ### RBAC Rule

@@ -1,5 +1,5 @@
 # Native Streamable HTTP Kubernetes MCP Server (read-only)
-# Replaces mcpo's stdio npx kubernetes-mcp-server wrapper; exposed only to IBM Context Forge.
+# Exposed internally to IBM Context Forge only.
 ---
 apiVersion: v1
 kind: ServiceAccount

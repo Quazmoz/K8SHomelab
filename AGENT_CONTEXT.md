@@ -97,7 +97,7 @@ flux reconcile kustomization apps --with-source
 
 ## MCP Integration
 
-All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`; MCPO retired 2026-12-18):
+All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`):
 - Cluster URL: `http://context-forge.apps.svc.cluster.local:4444`
 - Admin UI: `http://mcp.k8s.local`
 - Backends (native Streamable HTTP): Azure, ClickUp, GroupMe (`X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only), Postgres (`bytebase/dbhub:2.3.0` read-only multi-DB), and n8n (native `/mcp-server/http`)

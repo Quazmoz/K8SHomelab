@@ -1,8 +1,6 @@
 # MCP Servers
 
-Model Context Protocol (MCP) tools for OpenWebUI and homelab agents, consolidated exclusively behind **IBM Context Forge** (`v1.1.3`).
-
-> **MCPO Retired (2026-12-18):** All MCP traffic now routes exclusively through IBM Context Forge using native Streamable HTTP backends. MCPO (`mcpo.k8s.local`) has been removed from GitOps, freeing ~1 GiB RAM on `orangepi6plus` and eliminating unauthenticated LAN ingress exposure.
+Model Context Protocol (MCP) tools for OpenWebUI and homelab agents, consolidated exclusively behind **IBM Context Forge** (`v1.1.3`) using native Streamable HTTP backends.
 
 ## Architecture Overview
 
@@ -56,7 +54,6 @@ mcp-servers/
 │   ├── groupme-backend.yaml                # GroupMe MCP backend
 │   └── groupme-netpol.yaml                 # GroupMe ingress NetworkPolicy
 ├── ansible-mcp/                            # Disabled Ansible MCP server
-├── mcpo/                                   # Retired historical configs (unreferenced by Flux)
 └── legacy/                                 # Deprecated/reference resources
 ```
 

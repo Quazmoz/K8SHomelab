@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for NGINX ingress, protecting services like MCPO behind authentication.
+Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for ingress-protected services.
 
 ## Architecture
 
@@ -37,7 +37,7 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 ## Dependencies
 
 - **Depends on:** PostgreSQL (`authentik` database), Redis (session/cache backend)
-- **Depended on by:** MCPO ingress (forward-auth annotations), any future auth-protected services
+- **Depended on by:** Any auth-protected services using Authentik forward-auth annotations
 
 ## Modification Notes
 

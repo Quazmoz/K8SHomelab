@@ -47,14 +47,10 @@ data:
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "yellow", "value": 1 },
-                  { "color": "red", "value": 3 }
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
                 ]
-              },
-              "mappings": [
-                { "options": { "0": { "text": "Running", "color": "green" } }, "type": "value" }
-              ]
+              }
             }
           },
           "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
@@ -66,12 +62,12 @@ data:
             "textMode": "auto",
             "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
           },
-          "title": "MCPO Status",
-          "description": "§7c — Failsafe visibility: Is MCPO available?",
+          "title": "Context Forge Web UI",
+          "description": "§7c — Failsafe visibility: Is Context Forge Web UI available?",
           "type": "stat",
           "targets": [
             {
-              "expr": "kube_deployment_status_replicas_available{namespace=\"apps\", deployment=\"mcpo\"}",
+              "expr": "kube_deployment_status_replicas_available{namespace=\"apps\", deployment=\"context-forge-web-ui\"}",
               "legendFormat": "Available Replicas"
             }
           ]
@@ -83,9 +79,8 @@ data:
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "yellow", "value": 1 },
-                  { "color": "red", "value": 3 }
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
                 ]
               }
             }
@@ -138,7 +133,7 @@ data:
           "type": "stat",
           "targets": [
             {
-              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"apps\", container=~\"mcpo|context-forge\"}[1h]))",
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"apps\", container=~\"context-forge|context-forge-web-ui|azure-mcp-go|clickup-mcp-server|groupme-backend|kubernetes-mcp-server|postgres-mcp\"}[1h]))",
               "legendFormat": "Restarts"
             }
           ]
@@ -197,12 +192,12 @@ data:
             "sortOrder": "Descending",
             "dedupStrategy": "none"
           },
-          "title": "MCP API Request Log (MCPO)",
-          "description": "§4a — All MCP tool invocations logged with timestamps",
+          "title": "MCP Backend Request Log",
+          "description": "§4a — Downstream MCP backend pod request and audit logs",
           "type": "logs",
           "targets": [
             {
-              "expr": "{pod=~\"mcpo.*\"} |~ \"POST|GET\" |~ \"/[a-z]\"",
+              "expr": "{pod=~\"azure-mcp-go.*|clickup-mcp-server.*|groupme-backend.*|kubernetes-mcp-server.*|postgres-mcp.*\"}",
               "legendFormat": ""
             }
           ]
@@ -260,7 +255,7 @@ data:
           "type": "timeseries",
           "targets": [
             {
-              "expr": "sum by (pod) (count_over_time({pod=~\"mcpo.*|context-forge.*\"} |~ \"(?i)(error|exception|fail|500|503)\" [5m]))",
+              "expr": "sum by (pod) (count_over_time({pod=~\"context-forge.*\"} |~ \"(?i)(error|exception|fail|500|503)\" [5m]))",
               "legendFormat": "{{ pod }}"
             }
           ]
@@ -288,7 +283,7 @@ data:
           "type": "timeseries",
           "targets": [
             {
-              "expr": "sum by (pod) (count_over_time({pod=~\"mcpo.*|context-forge.*\"} |~ \"POST\" [5m]))",
+              "expr": "sum by (pod) (count_over_time({pod=~\"context-forge.*\"} |~ \"POST\" [5m]))",
               "legendFormat": "{{ pod }}"
             }
           ]
@@ -312,7 +307,7 @@ data:
           "type": "logs",
           "targets": [
             {
-              "expr": "{pod=~\"mcpo.*|context-forge.*\"} |~ \"401|403|Unauthorized|Forbidden\"",
+              "expr": "{pod=~\"context-forge.*\"} |~ \"401|403|Unauthorized|Forbidden\"",
               "legendFormat": ""
             }
           ]
@@ -336,7 +331,7 @@ data:
           "type": "logs",
           "targets": [
             {
-              "expr": "{pod=~\"mcpo.*|context-forge.*\"} |~ \"(?i)(error|exception|fail|500|503)\"",
+              "expr": "{pod=~\"context-forge.*\"} |~ \"(?i)(error|exception|fail|500|503)\"",
               "legendFormat": ""
             }
           ]

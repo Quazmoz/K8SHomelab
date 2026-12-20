@@ -58,3 +58,4 @@ flux reconcile helmrelease grafana -n apps --with-source
 ```
 
 2026-10-21 maintenance: the application image is pinned to `13.2.4`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
+2026-12-20 maintenance: updated the `MCP Tools` and `MCP Security Audit` dashboards (`dashboards/mcp-tools.yaml`, `dashboards/mcp-security-audit.yaml`) to monitor IBM Context Forge, Context Forge Web UI, and the active Streamable HTTP MCP backends exclusively.

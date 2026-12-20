@@ -26,7 +26,7 @@ the cluster.
    - `flux-gitops` — reconciliation, HelmReleases, SOPS secrets
    - `homelab-troubleshooting` — any "something is broken" scenario
    - `homelab-storage` — PVs, PVCs, storage classes, backups
-   - `mcp-integration` — MCP servers, Context Forge, MCPO
+   - `mcp-integration` — MCP servers, IBM Context Forge
    - `homelab-power` (in `.agents/skills/`) — sleep/wake workloads
 3. Read the app's `AI_CONTEXT.md` and `README.md` if the task touches
    that app directory.

@@ -42,7 +42,7 @@ Authentik is a self-hosted identity provider (IdP) that provides SSO and forward
 
 ## Protected Services
 
-- MCPO ingress uses Authentik forward-auth annotations
+- Configured via ingress forward-auth annotations on any services opting into Authentik SSO.
 
 ## Troubleshooting
 

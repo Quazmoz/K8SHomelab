@@ -1,5 +1,5 @@
 # MCP Tools Dashboard
-# Statistics for MCP tool invocations from mcpo logs
+# Statistics for MCP tool invocations from IBM Context Forge logs
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -50,12 +50,12 @@ data:
           "gridPos": { "h": 5, "w": 6, "x": 0, "y": 3 },
           "type": "stat",
           "title": "Tool Calls (24h)",
-          "description": "Total number of MCP tool invocations in the last 24 hours. Counts POST requests to mcpo endpoints which represent tool executions from AI assistants.",
+          "description": "Total number of MCP tool invocations in the last 24 hours. Counts POST requests handled by IBM Context Forge.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"POST\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"POST\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -74,12 +74,12 @@ data:
           "gridPos": { "h": 5, "w": 6, "x": 6, "y": 3 },
           "type": "stat",
           "title": "API Requests (24h)",
-          "description": "Total HTTP requests to mcpo API in the last 24 hours. Includes GET requests for docs, health checks, and POST requests for tool executions.",
+          "description": "Total HTTP requests handled by IBM Context Forge in the last 24 hours.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"HTTP\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"HTTP\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -98,12 +98,12 @@ data:
           "gridPos": { "h": 5, "w": 6, "x": 12, "y": 3 },
           "type": "stat",
           "title": "Errors (24h)",
-          "description": "Number of errors in mcpo logs over the last 24 hours. High counts may indicate connectivity issues with MCP servers or API failures.",
+          "description": "Number of errors in IBM Context Forge logs over the last 24 hours. High counts may indicate connectivity issues with MCP backends or gateway errors.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"error|ERROR|Error|exception|Exception|failed|Failed\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"error|ERROR|Error|exception|Exception|failed|Failed\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -130,13 +130,13 @@ data:
           "id": 5,
           "gridPos": { "h": 5, "w": 6, "x": 18, "y": 3 },
           "type": "gauge",
-          "title": "MCPO Uptime",
-          "description": "Availability of the mcpo service over the last 24 hours based on Kubernetes pod health metrics.",
+          "title": "Context Forge Uptime",
+          "description": "Availability of the IBM Context Forge gateway over the last 24 hours based on Kubernetes deployment replica metrics.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "avg_over_time(up{job=\"kubernetes-pods\", pod=~\"mcpo.*\"}[24h]) * 100",
+              "expr": "avg_over_time(kube_deployment_status_replicas_available{namespace=\"apps\", deployment=\"context-forge\"}[24h]) * 100",
               "instant": true
             }
           ],
@@ -162,12 +162,12 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
           "type": "timeseries",
           "title": "Tool Invocations Over Time",
-          "description": "Timeline of MCP tool calls showing usage patterns. Each bar represents POST requests to mcpo which trigger tool executions.",
+          "description": "Timeline of MCP tool calls showing usage patterns. Each bar represents POST requests routed through IBM Context Forge.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by () (count_over_time({app=\"mcpo\"} |~ \"POST\" [$__interval]))",
+              "expr": "sum by () (count_over_time({app=\"context-forge\"} |~ \"POST\" [$__interval]))",
               "legendFormat": "Tool Calls",
               "queryType": "range"
             }
@@ -189,12 +189,12 @@ data:
           "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
           "type": "timeseries",
           "title": "API Request Rate",
-          "description": "Rate of all HTTP requests to mcpo API over time. Helps identify peak usage periods and usage trends.",
+          "description": "Rate of all HTTP requests through IBM Context Forge over time. Helps identify peak usage periods and usage trends.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by () (count_over_time({app=\"mcpo\"} |~ \"HTTP\" [$__interval]))",
+              "expr": "sum by () (count_over_time({app=\"context-forge\"} |~ \"HTTP\" [$__interval]))",
               "legendFormat": "Requests",
               "queryType": "range"
             }
@@ -220,7 +220,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"kubernetes\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"kubernetes-mcp-server\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -240,7 +240,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"clickup\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"clickup-mcp-server\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -260,7 +260,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"postgres\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"postgres-mcp\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -280,7 +280,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"azure\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"azure-mcp-go\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -300,7 +300,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"n8n\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"n8n\\\\.apps\\\\.svc\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -314,13 +314,13 @@ data:
           "id": 13,
           "gridPos": { "h": 8, "w": 8, "x": 16, "y": 24 },
           "type": "stat",
-          "title": "FreshRSS MCP Calls",
-          "description": "Requests to the FreshRSS MCP server for RSS feed operations like fetching latest articles and managing subscriptions.",
+          "title": "GroupMe MCP Calls",
+          "description": "Requests routed by IBM Context Forge to the GroupMe MCP backend for messaging operations.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(count_over_time({app=\"mcpo\"} |~ \"freshrss\" [24h]))",
+              "expr": "sum(count_over_time({app=\"context-forge\"} |~ \"groupme-backend\" [24h]))",
               "queryType": "instant"
             }
           ],
@@ -334,13 +334,13 @@ data:
           "id": 14,
           "gridPos": { "h": 10, "w": 24, "x": 0, "y": 32 },
           "type": "logs",
-          "title": "MCPO Server Logs",
-          "description": "Live log stream from the mcpo MCP-to-OpenAPI proxy. Shows tool invocations, HTTP requests, and any errors. Useful for debugging MCP integrations.",
+          "title": "Context Forge Gateway Logs",
+          "description": "Live log stream from IBM Context Forge. Shows MCP gateway requests, backend traffic, and any errors.",
           "datasource": { "type": "loki", "uid": "loki" },
           "targets": [
             {
               "refId": "A",
-              "expr": "{app=\"mcpo\"}",
+              "expr": "{app=\"context-forge\"}",
               "queryType": "range"
             }
           ],
@@ -357,7 +357,7 @@ data:
       ],
       "refresh": "1m",
       "schemaVersion": 39,
-      "tags": ["mcp", "tools", "mcpo", "openwebui"],
+      "tags": ["mcp", "tools", "context-forge", "openwebui"],
       "templating": { "list": [] },
       "time": { "from": "now-24h", "to": "now" },
       "title": "MCP Tools",

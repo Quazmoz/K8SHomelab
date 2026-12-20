@@ -1,5 +1,5 @@
 # IBM Context Forge — MCP Gateway & Virtual Server Inventory
-# Single MCP Gateway architecture (MCPO retired 2026-12-18).
+# Single MCP Gateway architecture.
 #
 # All MCP backends use native Streamable HTTP and are registered in IBM Context Forge:
 #   BACKEND GATEWAYS
