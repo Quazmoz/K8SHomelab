@@ -23,7 +23,7 @@ Dedicated **LLM-only AI Gateway** (`ADR-0004`) handling multi-provider routing, 
 
 | File | Purpose |
 |------|---------|
-| `kustomization.yaml` | Kustomize resource list (uncomment SOPS secrets after encrypting) |
+| `kustomization.yaml` | Kustomize resource list (includes SOPS-encrypted `bifrost-secrets.secret.enc.yaml` and `bifrost-consumer-keys.secret.enc.yaml`) |
 | `helm-release.yaml` | Flux HelmRelease with pinned tag, shared Postgres, probes, metrics, and declarative `telemetry`/`logging`/`governance` plugins |
 | `ingress.yaml` | Authentik ForwardAuth Ingress (`bifrost`) + unauthenticated `/outpost.goauthentik.io` callback Ingress (`bifrost-authentik-outpost`) |
 | `networkpolicy.yaml` | Calico-enforced baseline NetworkPolicy (ingress from Traefik/AI consumers/Prometheus; egress to DNS/Postgres/OTel/aibox/public HTTPS 443) |
@@ -33,8 +33,9 @@ Dedicated **LLM-only AI Gateway** (`ADR-0004`) handling multi-provider routing, 
 ## Key Configuration
 
 - **Auth Split:**
-  - Human UI (`https://bifrost.k8s.local`) requires Authentik ForwardAuth (fails closed if Authentik is paused/unavailable).
+  - Human UI (`https://bifrost.k8s.local`) requires Authentik ForwardAuth (fails closed if Authentik is paused/unavailable), plus Bifrost v2.9+ admin auth (`bifrost-admin-credentials`, SOPS-encrypted) for defense-in-depth on `/api/*`.
   - Machine inference (`http://bifrost.apps.svc.cluster.local:8080/v1`) bypasses Ingress/Authentik and requires Bifrost Virtual Keys (`enforceAuthOnInference: true`, `plugins.governance.config.is_vk_mandatory: true`).
+  - `/metrics` is whitelisted internally for Prometheus (`NetworkPolicy`-confined) and blocked (`403`) on the external Ingress.
 - **Plugins Enabled Declaratively:** `telemetry` (`/metrics` scraped via `prometheus.io/scrape: "true"` pod annotations), `logging` (captures `X-OpenWebUI-User-*` & `X-authentik-username` headers), `governance` (mandatory Virtual Keys).
 - **MCP Disabled:** `bifrost.mcp.enabled: false`.
 - **Graceful Shutdown:** `terminationGracePeriodSeconds: 60` with `sleep 15` `preStop` hook for SSE streaming drain.

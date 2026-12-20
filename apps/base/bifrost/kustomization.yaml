@@ -6,8 +6,4 @@ resources:
   - ingress.yaml
   - networkpolicy.yaml
   - bifrost-secrets.secret.enc.yaml
-  # After creating scoped Virtual Keys in the Bifrost UI, copy
-  # bifrost-consumer-keys.secret.yaml.template -> bifrost-consumer-keys.secret.enc.yaml,
-  # encrypt with `sops -e -i apps/base/bifrost/bifrost-consumer-keys.secret.enc.yaml`,
-  # and uncomment below:
-  # - bifrost-consumer-keys.secret.enc.yaml
+  - bifrost-consumer-keys.secret.enc.yaml
