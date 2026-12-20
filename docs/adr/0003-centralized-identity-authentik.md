@@ -22,7 +22,7 @@ Every self-hosted homelab service ships its own local user table, static admin p
 ## Considered Options
 
 - **Option 1: Authentik (Embedded Outpost Mode) (Chosen)**
-  - *Pros:* Full OIDC, OAuth2, SAML, and native forward-auth (`auth-url`) outpost embedded directly in the server container (no extra outpost Deployment); reuses existing shared PostgreSQL and Redis; rich Blueprints/flow engine for MFA and group claims; active upstream (`ghcr.io/goauthentik/server:2026.8.3`).
+  - *Pros:* Full OIDC, OAuth2, SAML, and native forward-auth (`auth-url`) outpost embedded directly in the server container (no extra outpost Deployment); reuses existing shared PostgreSQL and Redis; rich Blueprints/flow engine for MFA and group claims; active upstream (`ghcr.io/goauthentik/server:2025.12.0`; upgrade sequentially via `2026.2` → `2026.4` → `2026.6` → `2026.8.3` since Authentik forbids major version skips).
   - *Cons:* Python/Go two-pod footprint (`authentik-server` + `authentik-worker`) consumes ~512Mi–1.5Gi RAM at rest; most provider/application/flow configuration happens in the Authentik GUI unless exported as Blueprints (partial GitOps gap).
 - **Option 2: Keycloak**
   - *Pros:* Enterprise standard for OIDC/OAuth2 and fine-grained token exchange/scopes.
