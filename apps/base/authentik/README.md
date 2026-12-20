@@ -6,7 +6,7 @@ Authentik is a self-hosted identity provider (IdP) that provides SSO and forward
 
 ## Access
 
-- **URL:** [http://authentik.k8s.local](http://authentik.k8s.local)
+- **URL:** [http://auth.k8s.local](http://auth.k8s.local)
 - **Admin:** Initial setup via first-run wizard
 
 ## Components
@@ -20,7 +20,7 @@ Authentik is a self-hosted identity provider (IdP) that provides SSO and forward
 
 | Setting | Value |
 |---------|-------|
-| **Image** | `ghcr.io/goauthentik/server:2025.12.0` |
+| **Image** | `ghcr.io/goauthentik/server:2026.8.3` |
 | **Server Ports** | 9000 (HTTP), 9443 (HTTPS) |
 | **Node** | `quinn-hpprobook430g6` (both) |
 | **Server Resources** | Requests: 256Mi/100m, Limits: 2Gi/2000m |

@@ -9,12 +9,12 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 ## Architecture
 
 - **Type:** Two Deployments (server + worker)
-- **Image:** `ghcr.io/goauthentik/server:2025.12.0`
+- **Image:** `ghcr.io/goauthentik/server:2026.8.3`
 - **Namespace:** `apps`
 - **Server Ports:** 9000 (HTTP), 9443 (HTTPS)
 - **Node:** `quinn-hpprobook430g6` (both)
 - **Storage:** 2Gi PVC (`authentik-media-pvc`, `local-storage`)
-- **URL:** `http://authentik.k8s.local`
+- **URL:** `http://auth.k8s.local`
 
 ## Files
 
