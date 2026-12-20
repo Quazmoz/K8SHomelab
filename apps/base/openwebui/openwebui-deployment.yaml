@@ -81,11 +81,21 @@ spec:
         # Default admin email (change this)
         - name: WEBUI_SECRET_KEY
           value: "your-secret-key-change-me"
-        # OpenAI API configuration (placeholder - user will update)
+        # Bifrost LLM Inference Plane (ADR-0004) — OpenAI-compatible gateway over internal DNS.
+        # Note: OpenWebUI persists connection settings in Postgres (`openwebui_db`), so also update
+        # Admin Panel -> Settings -> Connections to `http://bifrost.apps.svc.cluster.local:8080/v1`.
         - name: OPENAI_API_BASE_URL
-          value: "http://llama-cpp.apps.svc.cluster.local:11434/v1"
+          value: "http://bifrost.apps.svc.cluster.local:8080/v1"
         - name: OPENAI_API_KEY
-          value: "dummy-key"
+          valueFrom:
+            secretKeyRef:
+              name: bifrost-consumer-keys
+              key: VK_OPENWEBUI
+              optional: true
+        # Forward X-OpenWebUI-User-{Id,Email,Name,Role} and X-OpenWebUI-Chat-Id headers to
+        # Bifrost so request logs and future Phoenix traces can be attributed per user (ADR-0008).
+        - name: ENABLE_FORWARD_USER_INFO_HEADERS
+          value: "true"
         # Ollama configuration (if using local Ollama)
         - name: OLLAMA_BASE_URL
           value: ""

@@ -1,0 +1,78 @@
+# Bifrost Admin UI Ingress — Protected by Authentik ForwardAuth (ADR-0003 & ADR-0004)
+#
+# Auth split:
+# - Human Admin UI (external/LAN HTTPS): https://bifrost.k8s.local -> Authentik ForwardAuth
+# - Machine Inference API (cluster-internal): http://bifrost.apps.svc.cluster.local:8080/v1
+#   (direct ClusterIP with Bifrost Virtual Keys; never routed through Authentik redirects)
+#
+# Uses Traefik v3.8.3's kubernetesIngressNGINX provider (ingressClassName: nginx),
+# matching apps/base/ingress-nginx/traefik.yaml (ADR-0009).
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bifrost
+  namespace: apps
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    # Authentik Embedded Outpost ForwardAuth (fail-closed if Authentik is down)
+    nginx.ingress.kubernetes.io/auth-url: "http://authentik.apps.svc.cluster.local:9000/outpost.goauthentik.io/auth/nginx"
+    nginx.ingress.kubernetes.io/auth-signin: "https://bifrost.k8s.local/outpost.goauthentik.io/start?rd=$escaped_request_uri"
+    nginx.ingress.kubernetes.io/auth-response-headers: "Set-Cookie,X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid"
+    # Prevent 502s from large Authentik session/group headers
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    # Homepage service metadata (managed via apps/base/homepage/)
+    gethomepage.dev/enabled: "false"
+    gethomepage.dev/group: "AI & Automation"
+    gethomepage.dev/name: "Bifrost AI Gateway"
+    gethomepage.dev/icon: "mdi-bridge"
+    gethomepage.dev/description: "LLM Inference Plane"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - bifrost.k8s.local
+      # Self-signed LAN TLS cert (same pattern as paperclip-tls / apply-os-tls).
+      secretName: bifrost-tls
+  rules:
+    - host: bifrost.k8s.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bifrost
+                port:
+                  number: 8080
+---
+# Unauthenticated callback path for Authentik's embedded outpost on bifrost.k8s.local.
+# Must be a separate Ingress without auth-url to avoid an infinite ForwardAuth redirect loop.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bifrost-authentik-outpost
+  namespace: apps
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - bifrost.k8s.local
+      secretName: bifrost-tls
+  rules:
+    - host: bifrost.k8s.local
+      http:
+        paths:
+          - path: /outpost.goauthentik.io
+            pathType: Prefix
+            backend:
+              service:
+                name: authentik
+                port:
+                  number: 9000

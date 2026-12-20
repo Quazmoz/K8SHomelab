@@ -127,6 +127,17 @@ spec:
         # cheap GLM-4.7-Flash (131k ctx, tool calls).
         - name: PAPERCLIP_OPENCODE_SMALL_MODEL
           value: "cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash"
+        # Bifrost LLM Inference Plane (ADR-0004) — OpenAI-compatible internal endpoint for
+        # API-key / OpenCode agents. Uses BIFROST_* names rather than global OPENAI_* so
+        # `codex_local` OAuth subscription agents are not overridden (non-destructive).
+        - name: BIFROST_BASE_URL
+          value: "http://bifrost.apps.svc.cluster.local:8080/v1"
+        - name: BIFROST_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: bifrost-consumer-keys
+              key: VK_PAPERCLIP
+              optional: true
         envFrom:
         - secretRef:
             name: paperclip-secrets

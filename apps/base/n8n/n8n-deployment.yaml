@@ -77,6 +77,14 @@ spec:
               name: marketing-credentials
               key: GROWTH_OS_GITHUB_TOKEN
               optional: true
+        # Bifrost LLM Inference Plane (ADR-0004) Virtual Key (`vk-n8n`), exposed to
+        # workflows via `$env.BIFROST_API_KEY`. Marked optional for non-destructive rollout.
+        - name: BIFROST_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: bifrost-consumer-keys
+              key: VK_N8N
+              optional: true
         volumeMounts:
         - name: n8n-data
           mountPath: /home/node/.n8n

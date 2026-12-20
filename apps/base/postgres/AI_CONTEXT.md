@@ -40,7 +40,7 @@ Primary relational database. Shared single-instance PostgreSQL serving multiple 
 ## Dependencies
 
 - **Depends on:** local-storage (PV)
-- **Depended on by:** Grafana, OpenWebUI, n8n, Authentik, Phoenix, Context Forge, GroupMe MCP, AWX, pgAdmin, Backups (critical — most services depend on this)
+- **Depended on by:** Grafana, OpenWebUI, n8n, Authentik, Phoenix, Context Forge, GroupMe MCP, Bifrost, AWX, pgAdmin, Backups (critical — most services depend on this)
 
 ## Modification Notes
 

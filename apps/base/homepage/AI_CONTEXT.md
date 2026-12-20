@@ -53,7 +53,7 @@ Central dashboard providing visibility into all homelab services with health mon
 - Added n8n Sandbox, MCPO Gateway, Azure MCP, Grafana Alloy, PostgreSQL, Redis, Flux CD, NGINX Ingress, MetalLB, metrics-server, Sysbox and PostgreSQL backups.
 - Non-HTTP backends/infrastructure link to their UI or GitOps source and have **no synthetic uptime indicators**. The ClickUp MCP service has TCP-only liveness/readiness; remove its unreliable HTTP `siteMonitor`. The RedisInsight service and `/api/health` probe are aligned with its deployment, correcting the previous `redis-insight` DNS name.
 - Updated MCP Tools group (2026-12-18) to IBM Context Forge only: retired MCPO Gateway card and routed Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP cards through Context Forge. Do not embed new secrets in ConfigMap service cards.
-- `checksum/config` bumped to `v45-mcpo-removed-20261220` to roll out the Context Forge-only MCP Tools `services.yaml` into Homepage's `emptyDir`.
+- `checksum/config` bumped to `v46-bifrost-20261220` to add the Bifrost AI Gateway card (`https://bifrost.k8s.local`, `/health` monitor) under `AI & LLM`.
 - Regression check: `python3 -m unittest discover -s scripts -p 'test_homepage_inventory.py'`. Update the paused-state assertions when reactivating a service rather than removing its card.
 - Validate GitOps build and rendered Homepage YAML, then Flux reconciliation and dashboard URLs on the real cluster. GitHub contents alone cannot establish pod readiness or on-LAN reachability.
 

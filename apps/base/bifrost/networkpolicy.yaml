@@ -1,0 +1,135 @@
+# Calico-enforced NetworkPolicy baseline for Bifrost OSS (ADR-0004 & ADR-0005)
+# - Ingress: Traefik (Authentik-protected Admin UI), authorized AI inference consumers,
+#   and Prometheus metrics scraper only.
+# - Egress: CoreDNS, shared PostgreSQL, Alloy/Phoenix observability, local Tailscale
+#   inference peer (aibox: 100.115.227.16/32), local NPU, and public HTTPS (443) only.
+#   Blocks RFC1918 LAN scanning, link-local metadata, and lateral pod movement.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bifrost-llm-gateway
+  namespace: apps
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bifrost
+      app.kubernetes.io/instance: bifrost
+      app.kubernetes.io/component: server
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Traefik Ingress controller (Admin UI behind Authentik ForwardAuth)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Authorized in-cluster AI inference consumers (Virtual Key authenticated)
+    - from:
+        - podSelector:
+            matchLabels:
+              app: openwebui
+        - podSelector:
+            matchLabels:
+              app: n8n
+        - podSelector:
+            matchLabels:
+              app: paperclip
+        - podSelector:
+            matchLabels:
+              app: openclaw
+        - podSelector:
+            matchLabels:
+              app: hermes-agent
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Prometheus server scraping /metrics and Homepage health monitor (/health)
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              app.kubernetes.io/instance: prometheus
+              app.kubernetes.io/component: server
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: homepage
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # CoreDNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Shared cluster PostgreSQL (configStore + logsStore)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Observability pipeline (Phoenix / Alloy OTLP for Episode 3)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: phoenix
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alloy
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    # Local/Tailscale GPU inference host (aibox) for cloud-to-local failover
+    - to:
+        - ipBlock:
+            cidr: 100.115.227.16/32
+      ports:
+        - protocol: TCP
+          port: 11434
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 443
+    # Optional in-cluster NPU backend
+    - to:
+        - podSelector:
+            matchLabels:
+              app: orangepi-npu
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 11434
+    # Public HTTPS (443) for external LLM provider APIs and Bifrost pricing datasheet;
+    # blocks private RFC1918, link-local, loopback, and general CGNAT/Tailscale scanning.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+      ports:
+        - protocol: TCP
+          port: 443

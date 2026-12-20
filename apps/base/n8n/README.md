@@ -19,6 +19,7 @@ n8n is a workflow automation platform used for building integrations, RAG pipeli
 | **Resources** | Requests: 256Mi/100m, Limits: 2Gi/2000m |
 | **MCP** | Enabled (`N8N_MCP_ENABLED=true`) |
 | **Instance AI search** | SearXNG (`http://searxng.apps.svc.cluster.local:8080`) |
+| **LLM Gateway** | Bifrost OSS (`http://bifrost.apps.svc.cluster.local:8080/v1`, `BIFROST_API_KEY` via `VK_N8N`) |
 | **Timezone** | `America/New_York` |
 
 ## Features

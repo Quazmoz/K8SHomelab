@@ -25,7 +25,7 @@ Homepage is split into two tabs so the dashboard can grow without becoming one l
 |-----|----------|----------|
 | Applications | Growth OS | n8n, Paperclip, SearXNG, changedetection.io, n8n Sandbox (internal runtime) |
 | Applications | Growth OS Storage | Actual directory bytes for three dedicated PVCs, plus shared backing-disk free space |
-| Applications | AI & LLM | OpenWebUI, Qdrant, Phoenix, OpenClaw; paused: LLaMA Factory, FreshRSS, LibreChat, Hermes |
+| Applications | AI & LLM | Bifrost AI Gateway, OpenWebUI, Qdrant, Phoenix, OpenClaw; paused: LLaMA Factory, FreshRSS, LibreChat, Hermes |
 | Applications | MCP Tools | IBM Context Forge gateway plus Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP endpoints |
 | Applications | DevOps | Grafana, Prometheus, Loki, Grafana Alloy; paused: Jenkins |
 | Applications | Operations | pgAdmin, RedisInsight, PostgreSQL and Redis backends; paused: Mongo Express |
@@ -86,4 +86,4 @@ Cards with a `k8s.local` link open a service UI. Source links to this GitHub rep
 **When a service is activated, paused or permanently retired:** keep the card visible unless retirement is explicit; update `services.yaml`, paused-state descriptions, and the categories here. Verify endpoint and probe names against the service manifests. Run `python3 -m unittest discover -s scripts -p 'test_homepage_inventory.py'` to catch inadvertent removals. The ConfigMap is copied to `emptyDir` by an init container, so updating only the ConfigMap is insufficient: change the `checksum/config` pod-template annotation in `manifests.yaml` to trigger a rollout. Flux reconciles the `main` branch, but rollout and runtime reachability must still be checked on the cluster. Suggested checks: `kubectl -n apps rollout status deploy/homepage` and `kubectl -n apps logs deploy/homepage --tail=100`.
 
 2026-10-21 maintenance: the application image is pinned to `v2.6.0`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
-2026-12-20 maintenance: bumped `checksum/config` to `v45-mcpo-removed-20261220` so the Homepage pod re-runs `init-config` and serves the Context Forge-only MCP Tools inventory without stale MCPO cards.
+2026-12-20 maintenance: bumped `checksum/config` to `v46-bifrost-20261220` to add the Bifrost AI Gateway card (`https://bifrost.k8s.local`, health check `http://bifrost.apps.svc.cluster.local:8080/health`) under `AI & LLM` while preserving the Context Forge-only MCP Tools inventory.

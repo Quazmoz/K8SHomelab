@@ -13,6 +13,7 @@ Defines Flux CD `HelmRepository` resources used by other deployments in the clus
 | `mojo2600-pihole` | `https://mojo2600.github.io/pihole-kubernetes` | (legacy) |
 | `coder` | `https://helm.coder.com/v2` | Coder |
 | `awx-operator` | `https://ansible-community.github.io/awx-operator-helm` | Ansible AWX |
+| `bifrost` | `https://maximhq.github.io/bifrost/helm-charts` | Bifrost OSS (LLM Inference Plane) |
 
 ## Files
 

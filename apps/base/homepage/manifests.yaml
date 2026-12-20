@@ -219,6 +219,12 @@ data:
                   format:
                     type: percent
     - AI & LLM:
+        - Bifrost AI Gateway:
+            href: https://bifrost.k8s.local
+            icon: mdi-bridge
+            description: LLM Inference Plane (Bifrost OSS; Authentik SSO)
+            siteMonitor: http://bifrost.apps.svc.cluster.local:8080/health
+            statusStyle: dot
         - OpenWebUI:
             href: http://openwebui.k8s.local
             icon: si-openai
@@ -702,7 +708,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v45-mcpo-removed-20261220"
+        checksum/config: "v46-bifrost-20261220"
     spec:
       serviceAccountName: homepage
       nodeSelector:

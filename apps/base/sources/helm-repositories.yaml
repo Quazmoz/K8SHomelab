@@ -47,3 +47,13 @@ metadata:
 spec:
   interval: 24h
   url: https://ansible-community.github.io/awx-operator-helm/
+---
+# Maxim Bifrost OSS AI Gateway Helm repository
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: bifrost
+  namespace: flux-system
+spec:
+  interval: 24h
+  url: https://maximhq.github.io/bifrost/helm-charts

@@ -24,6 +24,7 @@ PostgreSQL is the primary relational database for the cluster. Multiple services
 | `context_forge` | Context Forge |
 | `groupme_tokens` | GroupMe MCP |
 | `phoenix` | Phoenix |
+| `bifrost` | Bifrost OSS (LLM Inference Plane) |
 
 ## Configuration
 

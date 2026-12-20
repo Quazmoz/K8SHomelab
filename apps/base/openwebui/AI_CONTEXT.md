@@ -29,8 +29,9 @@ Primary AI chat interface. Connects to local LLM backends, supports RAG via vect
 ## Key Configuration
 
 - `DATABASE_URL` → PostgreSQL (`openwebui_db`) via `postgres-credentials` secret
-- `OLLAMA_BASE_URLS` → `http://llama-cpp.apps.svc.cluster.local:11434`
-- `OPENAI_API_BASE_URLS` → `http://llama-cpp.apps.svc.cluster.local:11434/v1`
+- `OPENAI_API_BASE_URL` → `http://bifrost.apps.svc.cluster.local:8080/v1` (Bifrost OSS LLM Inference Plane, ADR-0004; `OPENAI_API_KEY` optionally injected from `bifrost-consumer-keys` / `VK_OPENWEBUI`)
+- `ENABLE_FORWARD_USER_INFO_HEADERS=true` → forwards `X-OpenWebUI-User-*` and `X-OpenWebUI-Chat-Id` headers to Bifrost for user attribution in logs/Phoenix traces
+- Note: Because OpenWebUI persists provider connections in `openwebui_db`, also update **Admin Panel → Settings → Connections** to `http://bifrost.apps.svc.cluster.local:8080/v1` with `vk-openwebui`
 - RAG: Qdrant engine, `text-embedding-3-small`, chunk 1000, overlap 100, top_k 5
 - OTEL: traces to `phoenix.apps.svc.cluster.local:4317` via gRPC
 - Auth: `WEBUI_AUTH=true`, signup enabled
@@ -38,7 +39,7 @@ Primary AI chat interface. Connects to local LLM backends, supports RAG via vect
 
 ## Dependencies
 
-- **Depends on:** PostgreSQL (user data, chat history), Qdrant (RAG vector store), LlamaCpp (LLM backend), Phoenix (trace export), MCP servers (tools)
+- **Depends on:** PostgreSQL (user data, chat history), Qdrant (RAG vector store), Bifrost OSS (`http://bifrost.apps.svc.cluster.local:8080/v1`, LLM backend), Phoenix (trace export), IBM ContextForge (MCP tools)
 - **Depended on by:** Nothing directly (end-user UI)
 
 ## Modification Notes

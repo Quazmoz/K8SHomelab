@@ -23,4 +23,5 @@ data:
     CREATE DATABASE context_forge;
     CREATE DATABASE groupme_tokens;
     CREATE DATABASE phoenix;
+    CREATE DATABASE bifrost;
 

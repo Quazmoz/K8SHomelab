@@ -26,11 +26,12 @@ Infrastructure component that defines Flux CD `HelmRepository` resources. Other 
 - `mojo2600-pihole` → legacy, not actively used
 - `coder` → used by Coder HelmRelease
 - `awx-operator` → used by AWX Operator HelmRelease
+- `bifrost` → used by Bifrost OSS AI Gateway HelmRelease
 
 ## Dependencies
 
 - **Depends on:** Nothing
-- **Depended on by:** All HelmRelease-based deployments (Prometheus, Grafana, Alloy, AWX, Coder)
+- **Depended on by:** All HelmRelease-based deployments (Prometheus, Grafana, Alloy, AWX, Coder, Bifrost)
 
 ## Modification Notes
 

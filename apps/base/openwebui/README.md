@@ -24,7 +24,7 @@ OpenWebUI is the primary AI chat interface for the homelab. It connects to LLM b
 
 | Integration | Target |
 |-------------|--------|
-| LLM Backend | `llama-cpp.apps.svc.cluster.local:11434/v1` (OpenAI-compatible) |
+| LLM Backend | `http://bifrost.apps.svc.cluster.local:8080/v1` (Bifrost OSS via `VK_OPENWEBUI`, user-info headers forwarded) |
 | Vector DB (RAG) | Qdrant (`qdrant.apps.svc.cluster.local:6333`) |
 | Traces (OTEL) | Phoenix (`phoenix.apps.svc.cluster.local:4317` gRPC) |
 | MCP Tools | Exclusively via IBM Context Forge Virtual Servers |

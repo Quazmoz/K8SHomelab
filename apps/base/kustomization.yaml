@@ -20,13 +20,14 @@ resources:
   - ./loki
   - ./redis
   - ./mcp-servers
+  - ./bifrost  # Dedicated LLM Inference Plane (ADR-0004; MCP remains on ContextForge)
   - ./openwebui
   - ./searxng  # Private metasearch backend for AI assistants
   - ./changedetection  # Growth OS page-change triggers (internal + k8s.local UI)
   - ./pgadmin
 #  - ./llamafactory # Temporarily disabled to save RAM
 #  - ./uptime-kuma  # Removed - not needed
-#  - ./authentik    # Re-enabled
+  - ./authentik    # Centralized SSO & ForwardAuth (ADR-0003; protects Bifrost Admin UI)
 #  - ./freshrss # Temporarily disabled to save RAM
   - ./qdrant
 #  - ./ansible # Temporarily disabled (AWX off)

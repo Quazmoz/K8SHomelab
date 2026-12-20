@@ -22,6 +22,7 @@ Current manifest: `paperclip.yaml`.
 | Database | Paperclip embedded Postgres on the same PVC |
 | Observability | OpenTelemetry exported to Phoenix |
 | Secrets | SOPS-encrypted Kubernetes Secret referenced through `envFrom` |
+| LLM Gateway | `BIFROST_BASE_URL` (`http://bifrost.apps.svc.cluster.local:8080/v1`) + optional `BIFROST_API_KEY` (`VK_PAPERCLIP`, ADR-0004); global `OPENAI_*` left unset so `codex_local` OAuth agents remain unaffected |
 | Agent/model runtime | External/provider adapters; Paperclip coordinates rather than being the model runtime |
 
 The HTTPS ingress exists because Paperclip Cloud connector enrollment for services such as GitHub/Drive requires a secure non-loopback origin.

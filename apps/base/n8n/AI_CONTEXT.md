@@ -37,6 +37,7 @@ Visual workflow automation platform for integrations, MCP-connected automations,
 - MCP integration enabled via `N8N_MCP_ENABLED=true`
 - Instance AI sandbox configured through the internal n8n Sandbox Service
 - Instance AI web research configured through `N8N_INSTANCE_AI_SEARXNG_URL=http://searxng.apps.svc.cluster.local:8080`
+- Bifrost LLM Inference Plane (`ADR-0004`): `BIFROST_BASE_URL=http://bifrost.apps.svc.cluster.local:8080/v1` + optional `BIFROST_API_KEY` from `bifrost-consumer-keys` (`VK_N8N`). Existing OpenAI credentials stored in n8n's SQLite DB should be pointed at `http://bifrost.apps.svc.cluster.local:8080/v1` using `vk-n8n` in the n8n UI.
 - Optional `GROUPME_TOKEN` from secret `groupme-mcp-credentials`
 - Health checks: HTTP `/healthz` on port 5678
 - Database: uses n8n's built-in SQLite by default (stored on PVC)
@@ -44,7 +45,7 @@ Visual workflow automation platform for integrations, MCP-connected automations,
 
 ## Dependencies
 
-- **Depends on:** PostgreSQL (if DB configured externally), local-storage (PV)
+- **Depends on:** PostgreSQL (if DB configured externally), local-storage (PV), Bifrost OSS (`http://bifrost.apps.svc.cluster.local:8080/v1`, LLM inference)
 - **Depended on by:** IBM Context Forge (native n8n Streamable HTTP MCP endpoint), Homepage (monitoring), **OpenClaw (n8n skill)**
 
 ## OpenClaw Integration
