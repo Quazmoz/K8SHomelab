@@ -161,12 +161,6 @@ spec:
             name: bifrost-provider-keys
             key: ANTHROPIC_API_KEY
             optional: true
-      - name: OLLAMA_API_KEY
-        valueFrom:
-          secretKeyRef:
-            name: bifrost-provider-keys
-            key: OLLAMA_API_KEY
-            optional: true
       - name: CLOUDFLARE_API_KEY
         valueFrom:
           secretKeyRef:
@@ -185,29 +179,11 @@ spec:
             name: bifrost-provider-keys
             key: GEMINI_API_KEY
             optional: true
-      - name: GROQ_API_KEY
-        valueFrom:
-          secretKeyRef:
-            name: bifrost-provider-keys
-            key: GROQ_API_KEY
-            optional: true
-      - name: MISTRAL_API_KEY
-        valueFrom:
-          secretKeyRef:
-            name: bifrost-provider-keys
-            key: MISTRAL_API_KEY
-            optional: true
       - name: OPENROUTER_API_KEY
         valueFrom:
           secretKeyRef:
             name: bifrost-provider-keys
             key: OPENROUTER_API_KEY
-            optional: true
-      - name: CEREBRAS_API_KEY
-        valueFrom:
-          secretKeyRef:
-            name: bifrost-provider-keys
-            key: CEREBRAS_API_KEY
             optional: true
 
     bifrost:
