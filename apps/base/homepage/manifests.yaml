@@ -702,7 +702,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v44-android-removed-20261209"
+        checksum/config: "v45-mcpo-removed-20261220"
     spec:
       serviceAccountName: homepage
       nodeSelector:
