@@ -222,11 +222,14 @@ spec:
         name: bifrost-encryption-key
         key: encryption-key
 
-      # Human dashboard SSO is enforced externally by Authentik ForwardAuth on the Ingress.
-      # Keeping Bifrost's built-in admin basic-auth disabled avoids double-login and keeps
-      # in-cluster Prometheus /metrics scraping working without embedding admin credentials.
+      # Bifrost v2.9+ requires an admin account to unlock /api management routes.
+      # Human web access is first gated by Authentik ForwardAuth at the HTTPS Ingress;
+      # Bifrost admin credentials add defense-in-depth against internal /api access.
       authConfig:
-        isEnabled: false
+        isEnabled: true
+        existingSecret: "bifrost-admin-credentials"
+        usernameKey: "username"
+        passwordKey: "password"
 
       # STRICT PLANE SEPARATION: Never enable Bifrost MCP. IBM ContextForge owns all MCP tools.
       mcp:
@@ -244,6 +247,10 @@ spec:
         allowedOrigins:
           - "https://bifrost.k8s.local"
           - "http://bifrost.k8s.local"
+        # Allow in-cluster Prometheus scrapes on /metrics without embedding admin creds;
+        # /metrics is explicitly blocked on the external Ingress and confined by NetworkPolicy.
+        whitelistedRoutes:
+          - "/metrics"
         # Capture OpenWebUI user identity & Authentik headers for audit/trace attribution.
         loggingHeaders:
           - "x-openwebui-user-id"

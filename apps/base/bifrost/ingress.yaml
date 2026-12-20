@@ -24,6 +24,11 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    # Block /metrics on external Ingress (whitelisted internally for Prometheus only)
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      if ($uri ~ "^/metrics") {
+        return 403;
+      }
     # Homepage service metadata (managed via apps/base/homepage/)
     gethomepage.dev/enabled: "false"
     gethomepage.dev/group: "AI & Automation"
