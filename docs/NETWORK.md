@@ -2,112 +2,77 @@
 
 ## Overview
 
-This homelab uses a hybrid architecture with local nodes connected to Oracle Cloud VMs via WireGuard VPN.
+This homelab runs entirely on local bare-metal nodes on the home LAN (`192.168.8.0/24`).
+
+> **Note (Oracle Cloud VMs Retired):** Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) and the cross-cloud WireGuard cluster mesh (`10.49.104.0/24`) are **no longer in use in the cluster**. All active Kubernetes nodes are local.
 
 ## Network Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                            WIREGUARD VPN MESH                                   │
-│                           Network: 10.x.x.0/24                                  │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                 │
-│   HOME NETWORK                               ORACLE CLOUD                       │
-│   ┌─────────────────────────────┐            ┌─────────────────────────────┐   │
-│   │                             │            │                             │   │
-│   │  ┌─────────────────────┐   │   WireGuard│  ┌─────────────────────┐   │   │
-│   │  │ Raspberry Pi 4      │◄──┼────────────┼──│ WireGuard Server    │   │   │
-│   │  │ (Control Plane)     │   │   Tunnel   │  │ (VPN Hub)           │   │   │
-│   │  └─────────────────────┘   │            │  └─────────────────────┘   │   │
-│   │                             │            │                             │   │
-│   │  ┌─────────────────────┐   │            │  ┌─────────────────────┐   │   │
-│   │  │ x86 Workstation     │   │            │  │ Oracle VM 2         │   │   │
-│   │  │ (Worker Node)       │   │            │  │ (Worker Node)       │   │   │
-│   │  └─────────────────────┘   │            │  └─────────────────────┘   │   │
-│   │                             │            │                             │   │
-│   │  ┌─────────────────────┐   │            └─────────────────────────────┘   │
-│   │  │ Raspberry Pi 3      │   │                                               │
-│   │  │ (Worker Node)       │   │                                               │
-│   │  └─────────────────────┘   │                                               │
-│   │                             │                                               │
-│   └─────────────────────────────┘                                               │
-│                                                                                 │
-└─────────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                     HOME LAN (192.168.8.0/24)                   │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   ┌───────────────────────────────┐                             │
+│   │ orangepi6plus (Control Plane) │                             │
+│   │ ARM64 · 192.168.8.236         │                             │
+│   │ Wired: enp97s0 (MetalLB L2)   │                             │
+│   └───────────────┬───────────────┘                             │
+│                   │ Calico VXLAN (10.244.0.0/16)                │
+│   ┌───────────────▼───────────────┐                             │
+│   │ quinn-hpprobook430g6 (Worker) │                             │
+│   │ x86_64 · 192.168.8.162        │                             │
+│   │ Main stateful workloads       │                             │
+│   └───────────────────────────────┘                             │
+│                                                                 │
+│   MetalLB L2 Pool: 192.168.8.40 - 192.168.8.99                  │
+│   Ingress VIP:     192.168.8.40 (*.k8s.local)                   │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-## Node Configuration
+## Active Node Configuration
 
-| Node | Location | Role | Notes |
-|------|----------|------|-------|
-| Raspberry Pi 4 | Home | Control Plane | Primary API server |
-| x86 Workstation | Home | Worker | High-performance workloads |
-| Raspberry Pi 3 | Home | Worker | USB storage for logs |
-| Oracle VM 1 | Oracle Cloud | Worker + VPN Server | Always-free tier |
-| Oracle VM 2 | Oracle Cloud | Worker | Always-free tier |
+| Node | Location | Role | Architecture | LAN IP | Notes |
+|------|----------|------|--------------|--------|-------|
+| `orangepi6plus` | Home LAN | Control Plane | ARM64 | `192.168.8.236` | API server, MetalLB L2 announcer (`enp97s0`), backups, Paperclip, lightweight MCP backends |
+| `quinn-hpprobook430g6` | Home LAN | Worker | x86_64 | `192.168.8.162` | Primary workload node (databases, monitoring, OpenWebUI, n8n, Context Forge) |
+
+*Retired:* `oracle-wireguard` (`10.49.104.1`) and `oracle-groupmebot` (`10.49.104.4`) were removed from the cluster and are no longer in use.
 
 ## Kubernetes Networking
 
 | Component | Value |
 |-----------|-------|
-| Pod CIDR | 10.244.0.0/16 |
-| Service CIDR | 10.96.0.0/12 |
+| Pod CIDR | `10.244.0.0/16` |
+| Service CIDR | `10.96.0.0/12` |
 | CNI | Calico (VXLAN mode) |
+| LoadBalancer | MetalLB L2 (`192.168.8.40-192.168.8.99`, announced by `orangepi6plus` on `enp97s0`) |
+| Ingress | Traefik (Kubernetes Ingress NGINX compatibility provider) at `192.168.8.40` |
 
-## WireGuard Setup
+## Adding a New Local Node
 
-WireGuard VPN connects all nodes for cross-network pod communication.
-
-### Server Configuration (Oracle VM)
-
-See `wireguard-server-template.conf` (not committed - contains secrets)
-
-### Client Configuration (Home Nodes)
-
-```ini
-[Interface]
-PrivateKey = <generate-with-wg-genkey>
-Address = <assigned-vpn-ip>/24
-
-[Peer]
-PublicKey = <server-public-key>
-Endpoint = <server-public-ip>:51820
-AllowedIPs = 10.x.x.0/24
-PersistentKeepalive = 25
-```
-
-## Adding New Nodes
-
-### Home Node
-
-1. Generate WireGuard keys
-2. Add peer on WireGuard server
-3. Create client config
-4. Join cluster: `kubeadm join <control-plane-ip>:6443 ...`
-
-### Oracle Cloud Node
-
-1. Configure WireGuard client
-2. Configure kubelet to advertise VPN IP
-3. Join via VPN IP with `--discovery-token-unsafe-skip-ca-verification`
+1. Provision containerd, kubelet, kubeadm, and kubectl matching the cluster Kubernetes version.
+2. Join over the home LAN: `kubeadm join 192.168.8.236:6443 --token <token> --discovery-token-ca-cert-hash <hash>`.
+3. Verify `calico-node` binds to the node's LAN interface and becomes `1/1 Ready`.
 
 ## Security Notes
 
 > [!CAUTION]
-> - Never commit private keys to the repository
-> - Keep WireGuard configs in `/etc/wireguard/` on each node
+> - Never commit private keys or join tokens to the repository
 > - Rotate kubeadm tokens regularly
-> - Use Oracle Cloud security lists to restrict inbound traffic
+> - Keep Calico IP autodetection constrained to physical LAN interfaces (`interface=eth0,en.*,ens.*`) so tunnel interfaces are not selected
 
 ## Troubleshooting
 
 ```bash
-# Check WireGuard status
-sudo wg show
+# Check node status
+kubectl get nodes -o wide
 
 # Check Calico pods
-kubectl get pods -n kube-system -l k8s-app=calico-node
+kubectl get pods -n calico-system -l k8s-app=calico-node
 
-# Test connectivity
-ping <vpn-server-ip>
+# Check MetalLB speakers & VIP
+kubectl get pods -n metallb-system
+kubectl get servicel2statuses -n metallb-system
 ```
 

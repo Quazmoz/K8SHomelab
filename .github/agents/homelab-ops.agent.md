@@ -66,8 +66,10 @@ the cluster.
 - Stateful workloads default to `quinn-hpprobook430g6` (SSD,
   `/mnt/k8s-data/`); backups and LLM models live on `orangepi6plus`.
   RWO PVCs require `strategy: Recreate`.
-- Oracle VM nodes are excluded from most workloads (WireGuard drops take
-  them NotReady); respect existing hostname `NotIn` affinities.
+- Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) are retired
+  and no longer in use in the cluster; only `orangepi6plus` and
+  `quinn-hpprobook430g6` are active nodes (any remaining `NotIn`
+  affinities for Oracle hostnames in manifests are harmless leftovers).
 - After significant changes, run `trail build` to refresh the context
   graph, and save non-obvious findings with `trail note`.
 

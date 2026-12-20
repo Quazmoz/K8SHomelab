@@ -1,6 +1,6 @@
 # K8S Homelab
 
-A production-grade **GitOps-managed Kubernetes homelab** running on hybrid infrastructure — local ARM/x86 nodes and Oracle Cloud free-tier VMs. Built for real operational use: local LLM inference, AI agent infrastructure (MCP servers), workflow automation, monitoring, and self-hosted tooling.
+A production-grade **GitOps-managed Kubernetes homelab** running on local bare-metal ARM64 (`orangepi6plus`) and x86_64 (`quinn-hpprobook430g6`) nodes (Oracle Cloud VMs are no longer in use). Built for real operational use: local LLM inference, AI agent infrastructure (MCP servers), workflow automation, monitoring, and self-hosted tooling.
 
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat&logo=kubernetes&logoColor=white)](https://kubernetes.io)
 [![Flux CD](https://img.shields.io/badge/Flux_CD-5468FF?style=flat&logo=flux&logoColor=white)](https://fluxcd.io)
@@ -191,7 +191,7 @@ flux get all -A
 | Agent orchestration | Paperclip |
 | Storage | Local PVs, PostgreSQL, Qdrant, Redis, MongoDB |
 | Auth | Authentik (SSO) |
-| Infrastructure | Oracle Cloud (free tier VMs), local ARM/x86 nodes |
+| Infrastructure | Local bare-metal ARM64 (`orangepi6plus`) & x86_64 (`quinn-hpprobook430g6`) nodes (Oracle Cloud VMs retired) |
 
 ---
 

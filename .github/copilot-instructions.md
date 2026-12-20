@@ -12,7 +12,7 @@ Domain-specific skills are available in `.github/skills/` for specialized tasks:
 |-------|-------------|
 | `k8s-deployment` | Adding/modifying apps, writing manifests, full deployment lifecycle |
 | `flux-gitops` | Flux reconciliation, SOPS secrets, HelmRelease debugging, GitOps workflow |
-| `homelab-troubleshooting` | Pod crashes, networking issues, DNS failures, Calico/WireGuard problems |
+| `homelab-troubleshooting` | Pod crashes, networking issues, DNS failures, Calico/VXLAN problems |
 | `mcp-integration` | Adding MCP servers, IBM Context Forge setup, OpenWebUI tool connections |
 | `homelab-storage` | PersistentVolumes, PVCs, storage classes, backup/restore operations |
 
@@ -45,10 +45,12 @@ Each app directory also contains `AI_CONTEXT.md` with deployment-specific contex
 ├─────────────────────────────────────────────────────────────────┤
 │  CNI: Calico (VXLAN)                                            │
 │  GitOps: Flux CD v2                                             │
-│  Ingress: NGINX + MetalLB (192.168.8.40-192.168.8.99)                   │
+│  Ingress: Traefik (NGINX compat) + MetalLB (192.168.8.40-192.168.8.99) │
 │  DNS: *.k8s.local resolves to ingress                           │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+> **Note:** The cluster runs solely on these two local bare-metal nodes. Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) are retired and no longer in use.
 
 ---
 

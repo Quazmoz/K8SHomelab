@@ -4,22 +4,19 @@ This document provides context for AI agents working in this repository.
 
 ## Repository Purpose
 
-GitOps-managed Kubernetes homelab running on hybrid infrastructure (local nodes + Oracle Cloud VMs).
+GitOps-managed Kubernetes homelab running on local bare-metal infrastructure (`orangepi6plus` control plane + `quinn-hpprobook430g6` worker). **Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) are retired and no longer in use in the cluster.**
 
 ## Architecture Overview
 
 ```
-NODES:
-├── orangepi6plus (Control Plane) - 192.168.8.236 / wg: 10.49.104.3
-├── quinn-hpprobook430g6 (Worker) - 192.168.8.162 / wg: 10.49.104.6
-├── oracle-wireguard (Worker) - wg: 10.49.104.1 (Oracle Cloud)
-└── oracle-groupmebot (Worker) - wg: 10.49.104.4 (Oracle Cloud)
+NODES (local LAN only — Oracle Cloud VMs retired):
+├── orangepi6plus (Control Plane, ARM64) - 192.168.8.236
+└── quinn-hpprobook430g6 (Worker, x86_64) - 192.168.8.162
 
 NETWORKING:
 ├── CNI: Calico (VXLAN mode)
-├── VPN: WireGuard mesh connecting all nodes
 ├── Pod CIDR: 10.244.0.0/16
-└── Service CIDR: 10.96.0.10
+└── Service CIDR: 10.96.0.0/12
 ```
 
 ## Key File Locations
@@ -57,12 +54,8 @@ flux reconcile kustomization apps --with-source
 
 ## Known Issues & Fixes
 
-### Oracle VMs Go NotReady
-**Cause**: WireGuard tunnel drops after network outage
-**Fix**: `sudo systemctl restart wg-quick@wg0` on Pi
-
 ### DNS Fails Cluster-Wide
-**Cause**: CoreDNS on Oracle VMs can't respond
+**Cause**: CoreDNS pods unhealthy or cross-node Calico VXLAN broken
 **Fix**: See `docs/NETWORK_TROUBLESHOOTING.md`
 
 ### Calico Pods Stuck 0/1
@@ -71,7 +64,7 @@ flux reconcile kustomization apps --with-source
 
 ### Ingress VIP Unreachable From LAN Despite Ready Pods (2026-10-13)
 **Observed**: MetalLB elected the HP worker on Wi-Fi (`wlp2s0`). The Mac could not resolve ARP for `192.168.8.40`, while HTTPS through the Pi's NodePort worked. A node-local request to a LoadBalancer IP alone does not verify external advertisement.
-**Fix**: `L2Advertisement` pins `first-pool` to `orangepi6plus` / wired `enp97s0`; speaker `--ignore-exclude-lb` permits the control-plane node despite kubeadm's default exclusion label. Keep Oracle exclusion and the existing ingress traffic policy. Verify the normal VIP from an external LAN client after changes.
+**Fix**: `L2Advertisement` pins `first-pool` to `orangepi6plus` / wired `enp97s0`; speaker `--ignore-exclude-lb` permits the control-plane node despite kubeadm's default exclusion label. Keep the existing ingress traffic policy (legacy Oracle hostname exclusions remain in manifests as harmless no-ops). Verify the normal VIP from an external LAN client after changes.
 
 ### Batched Image Upgrades Stall (2026-10-05)
 **Cause**: Shared slow uplink + kubelet serialized pulls. Bumping many images at once (incl. the ~1.7 GB Paperclip image) left every new pull on a node hung for 25+ min; `Recreate` Deployments (Paperclip, Prometheus, qdrant) and the Alloy DaemonSet were down meanwhile, and pods stuck pulling would not finish `Terminating`.
@@ -82,18 +75,14 @@ flux reconcile kustomization apps --with-source
 
 | Workload | Node | Reason |
 |----------|------|--------|
-| CoreDNS | Local nodes only | Oracle VMs have connectivity issues |
 | Prometheus | quinn-hpprobook430g6 | Needs local storage |
 | Grafana | quinn-hpprobook430g6 | Needs local storage |
 | Loki | quinn-hpprobook430g6 | Needs local storage |
 | n8n | quinn-hpprobook430g6 | Needs local storage |
-| changedetection | quinn-hpprobook430g6 | Needs local storage; keep off Oracle |
+| changedetection | quinn-hpprobook430g6 | Needs local storage |
 | Paperclip | orangepi6plus | Needs local storage on the Pi |
 
-| metrics-server | Non-Oracle nodes | API server connectivity |
-| MetalLB speaker | Non-Oracle nodes | Network announcement |
-
-> **Oracle Node Policy**: Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`) are excluded from most workloads because WireGuard drops take them NotReady. Encoded as hostname `NotIn` affinity (metrics-server, MetalLB, changedetection) plus local-PV nodeAffinity. Do not schedule Growth OS acquisition onto Oracle.
+> **Retired Oracle Cloud VMs**: `oracle-wireguard` and `oracle-groupmebot` are **no longer part of the cluster** — all active nodes are local (`orangepi6plus` and `quinn-hpprobook430g6`). Legacy `NotIn` hostname affinities for those retired nodes still exist in a few manifests (e.g., `metrics-server`, `metallb-system`, `changedetection`) as harmless leftovers.
 
 ## MCP Integration
 
@@ -106,10 +95,7 @@ All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`):
 ## Important Configuration Details
 
 ### Calico IP Autodetection
-Set to `interface=eth0,en.*,ens.*` to avoid detecting WireGuard interface.
-
-### Prometheus Static Targets
-Oracle VMs are scraped via static configs using WireGuard IPs since autodiscovery fails.
+Set to `interface=eth0,en.*,ens.*` so Calico binds to physical LAN interfaces rather than virtual/tunnel interfaces.
 
 ### HelmRelease API Version
 All HelmReleases use `helm.toolkit.fluxcd.io/v2` (not v2beta1).
@@ -129,11 +115,6 @@ kubectl run -it --rm dns-test --image=busybox --restart=Never -- nslookup kubern
 # Check Calico
 kubectl get pods -n kube-system -l k8s-app=calico-node -o wide
 kubectl logs -n kube-system -l k8s-app=calico-node --tail=20
-
-# Check WireGuard
-sudo wg show
-ping 10.49.104.1  # Oracle-wireguard
-ping 10.49.104.4  # Oracle-groupmebot
 ```
 
 ## Contact

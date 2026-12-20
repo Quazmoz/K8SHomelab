@@ -20,7 +20,7 @@ Kubernetes Metrics Server provides resource usage metrics (CPU/memory) for pods 
 
 ## Patches Applied
 
-- Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`) excluded from scheduling via node affinity
+- Legacy node-affinity exclusion for retired Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`, no longer in the cluster)
 
 ## Troubleshooting
 

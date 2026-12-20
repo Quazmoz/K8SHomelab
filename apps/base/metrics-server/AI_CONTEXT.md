@@ -21,7 +21,7 @@ Provides resource usage metrics (CPU/memory) for pods and nodes. Required by `ku
 
 ## Key Details
 
-- Oracle VMs excluded from scheduling via node affinity patch
+- Legacy node affinity patch in `kustomization.yaml` excludes retired Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`, no longer in the cluster) as a harmless safeguard
 - Metrics API available at `metrics.k8s.io/v1beta1`
 
 ## Dependencies
@@ -32,4 +32,4 @@ Provides resource usage metrics (CPU/memory) for pods and nodes. Required by `ku
 ## Modification Notes
 
 - To upgrade: replace `metrics-server-components.yaml` with new version and reapply patches
-- The node affinity patch ensures metrics-server doesn't run on Oracle cloud VMs
+- The legacy node affinity patch excludes retired Oracle Cloud VM hostnames (Oracle VMs are no longer in use in the cluster)

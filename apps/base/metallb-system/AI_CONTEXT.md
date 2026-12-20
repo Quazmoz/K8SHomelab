@@ -22,7 +22,7 @@ Provides bare-metal LoadBalancer IP allocation using Layer 2 ARP advertisement. 
 
 ## Key Details
 
-- Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`) are excluded from speaker DaemonSet via node affinity patch (WireGuard causes L2 issues)
+- Legacy node affinity patch in `kustomization.yaml` excludes retired Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`, no longer in the cluster) from the speaker DaemonSet as a harmless safeguard
 - The IPAddressPool `first-pool` serves `192.168.8.40-192.168.8.99`
 - L2Advertisement `example` selects `first-pool`, node `orangepi6plus`, and wired interface `enp97s0`
 - Speaker argument `--ignore-exclude-lb` bypasses kubeadm's default control-plane exclusion label; the L2 node selector still bounds eligible announcers

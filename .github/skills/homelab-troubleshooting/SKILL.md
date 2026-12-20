@@ -1,6 +1,6 @@
 ---
 name: homelab-troubleshooting
-description: "Diagnose and fix issues in the K8S homelab cluster. USE FOR: pod crashes, CrashLoopBackOff, networking issues, DNS failures, Calico/VXLAN problems, WireGuard tunnel issues, PVC binding failures, node scheduling problems, Flux reconciliation errors, service unreachable, ingress not routing, Oracle VM connectivity, Authentik SSO issues, MetalLB problems, resource exhaustion. Use this skill for ANY 'something is broken' scenario, even if you're not sure what category the problem falls into — it has the full diagnostic decision tree."
+description: "Diagnose and fix issues in the K8S homelab cluster. USE FOR: pod crashes, CrashLoopBackOff, networking issues, DNS failures, Calico/VXLAN problems, PVC binding failures, node scheduling problems, Flux reconciliation errors, service unreachable, ingress not routing, Authentik SSO issues, MetalLB problems, resource exhaustion. Use this skill for ANY 'something is broken' scenario, even if you're not sure what category the problem falls into — it has the full diagnostic decision tree."
 ---
 
 # Homelab Troubleshooting Skill
@@ -9,7 +9,7 @@ description: "Diagnose and fix issues in the K8S homelab cluster. USE FOR: pod c
 
 - Pods not starting, crashing, or stuck in Pending
 - Services unreachable via ingress or internal DNS
-- Network connectivity issues (cross-node, WireGuard, Calico)
+- Network connectivity issues (cross-node, Calico/VXLAN)
 - PVC stuck in Pending state
 - Flux not applying changes
 - Authentik SSO/OAuth issues
@@ -19,10 +19,9 @@ description: "Diagnose and fix issues in the K8S homelab cluster. USE FOR: pod c
 ## Cluster Architecture Quick Reference
 
 ```
-Control Plane: orangepi6plus (192.168.8.236, wg: 10.49.104.3)
-Worker:        quinn-hpprobook430g6 (192.168.8.162, wg: 10.49.104.6)
-Oracle VM 1:   oracle-wireguard (wg: 10.49.104.1) — VPN hub
-Oracle VM 2:   oracle-groupmebot (wg: 10.49.104.4)
+Control Plane: orangepi6plus (192.168.8.236, ARM64)
+Worker:        quinn-hpprobook430g6 (192.168.8.162, x86_64)
+(Oracle Cloud VMs oracle-wireguard / oracle-groupmebot are retired and no longer in the cluster.)
 
 CNI: Calico (VXLAN mode)
 Pod CIDR: 10.244.0.0/16
@@ -180,19 +179,9 @@ kubectl delete pod -n kube-system -l k8s-app=calico-node
 kubectl rollout restart daemonset calico-node -n kube-system
 ```
 
-### WireGuard tunnel issues
+### Retired Oracle VMs / WireGuard mesh
 
-**Symptom:** Oracle VMs appear offline, cross-cloud connectivity broken.
-
-```bash
-# On the affected VM (SSH required):
-sudo wg show
-sudo systemctl restart wg-quick@wg0
-
-# Verify from cluster:
-ping 10.49.104.1   # Oracle VM 1
-ping 10.49.104.4   # Oracle VM 2
-```
+Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) and the cluster WireGuard mesh are **no longer in use**. Do not spend time troubleshooting `wg0` or `10.49.104.x` addresses for cluster connectivity.
 
 ## Ingress Troubleshooting
 
@@ -279,45 +268,39 @@ kubectl run -it --rm curl-test --image=curlimages/curl --restart=Never -- \
 
 If multiple things are broken, follow this order:
 
-1. **WireGuard** — Restore VPN connectivity
-   ```bash
-   # On each Oracle VM
-   sudo systemctl restart wg-quick@wg0
-   ```
-
-2. **Node health** — Check all nodes are Ready
+1. **Node health** — Check both local nodes are Ready
    ```bash
    kubectl get nodes -o wide
    ```
 
-3. **Calico** — Restore pod networking
+2. **Calico** — Restore pod networking
    ```bash
-   kubectl rollout restart daemonset calico-node -n kube-system
+   kubectl rollout restart daemonset calico-node -n calico-system
    # Wait 2 minutes
    ```
 
-4. **CoreDNS** — Restore cluster DNS
+3. **CoreDNS** — Restore cluster DNS
    ```bash
    kubectl rollout restart deployment coredns -n kube-system
    ```
 
-5. **Verify DNS**
+4. **Verify DNS**
    ```bash
    kubectl run -it --rm dns-test --image=busybox --restart=Never -- nslookup kubernetes.default
    ```
 
-6. **MetalLB** — Restore load balancer IPs
+5. **MetalLB** — Restore load balancer IPs
    ```bash
    kubectl rollout restart daemonset speaker -n metallb-system
    ```
 
-7. **Flux reconcile** — Re-sync all apps
+6. **Flux reconcile** — Re-sync all apps
    ```bash
-   flux reconcile kustomization apps --with-source
-   flux get all -A
+   kubectl annotate kustomization apps reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite -n flux-system
+   kubectl -n flux-system get kustomizations,helmreleases
    ```
 
-8. **Check critical services first:**
+7. **Check critical services first:**
    - PostgreSQL (`kubectl get pods -n apps -l app=postgres`)
    - Redis (`kubectl get pods -n apps -l app=redis`)
    - Ingress NGINX (`kubectl get pods -n ingress-nginx`)

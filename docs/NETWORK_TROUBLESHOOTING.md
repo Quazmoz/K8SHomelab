@@ -2,88 +2,45 @@
 
 Common networking issues in this homelab and how to resolve them.
 
+> **Note (Oracle Cloud VMs Retired):** Oracle Cloud VMs (`oracle-wireguard`, `oracle-groupmebot`) and the WireGuard hybrid cluster mesh (`10.49.104.0/24`) are **no longer in use in the cluster**. All cluster traffic runs between the two local nodes (`orangepi6plus` and `quinn-hpprobook430g6`).
+
 ## Quick Reference
 
 | Symptom | Likely Cause | Fix |
 |---------|--------------|-----|
-| Oracle VMs `NotReady` | WireGuard tunnel down | Restart WireGuard on Pi |
-| DNS timeouts in cluster | CoreDNS on bad node | Restart CoreDNS or constrain to local nodes |
+| DNS timeouts in cluster | CoreDNS pods unhealthy or Calico VXLAN broken | Restart CoreDNS; verify Calico first |
 | Flux reconcile fails | DNS can't resolve github.com | Fix CoreDNS first |
-| Cross-node pods can't communicate | Calico VXLAN broken | Restart Calico, delete vxlan.calico device |
-| metrics-server shows `<unknown>` | Can't reach kubelet on Oracle VMs | Restart WireGuard on metrics-server node |
+| Cross-node pods can't communicate | Calico VXLAN broken | Restart Calico, delete `vxlan.calico` device |
+| Ingress VIP `192.168.8.40` unreachable on LAN | MetalLB speaker not advertising on wired `enp97s0` | Verify `L2Advertisement` pins `orangepi6plus` / `enp97s0` |
+| `kubectl top nodes` shows `<unknown>` | metrics-server pod unhealthy | Restart `metrics-server` in `kube-system` |
 
 ---
 
-## Issue 1: WireGuard Tunnel Down After Reboot/Outage
-
-### Symptoms
-- `kubectl get nodes` shows Oracle VMs as `NotReady`
-- `ping 10.49.104.1` from Pi fails
-- `sudo wg show` shows stale "latest handshake" (minutes/hours old)
-
-### Cause
-After internet outage or power cycle, WireGuard peers lose handshake state. NAT mappings expire.
-
-### Fix
-```bash
-# On Raspberry Pi (control plane)
-sudo systemctl restart wg-quick@wg0
-sleep 5
-ping -c 2 10.49.104.1
-
-# If HP ProBook also can't reach Oracle
-ssh quinn-hpprobook430g6 "sudo systemctl restart wg-quick@wg0"
-```
-
-### Prevention
-Add to ALL peer sections in `/etc/wireguard/wg0.conf`:
-```ini
-PersistentKeepalive = 25
-```
-
----
-
-## Issue 2: CoreDNS Scheduled on Oracle VMs
+## Issue 1: CoreDNS Unhealthy / DNS Timeouts
 
 ### Symptoms
 - `nslookup kubernetes.default.svc.cluster.local` times out
 - Flux reconcile fails with DNS errors
 - CoreDNS logs show "Failed to watch" errors
 
-### Cause
-CoreDNS pods land on Oracle VMs which have network issues. DNS queries can't reach them.
-
 ### Fix
-Force CoreDNS to run on local nodes only:
 ```bash
-kubectl patch deployment coredns -n kube-system --type='json' -p='[
-  {"op": "add", "path": "/spec/template/spec/affinity", "value": {
-    "nodeAffinity": {
-      "requiredDuringSchedulingIgnoredDuringExecution": {
-        "nodeSelectorTerms": [{
-          "matchExpressions": [{
-            "key": "kubernetes.io/hostname",
-            "operator": "In",
-            "values": ["orangepi6plus", "quinn-hpprobook430g6"]
-          }]
-        }]
-      }
-    }
-  }}
-]'
+kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
+kubectl -n kube-system rollout restart deployment coredns
+kubectl run -it --rm dns-test --image=busybox --restart=Never -- nslookup kubernetes.default.svc.cluster.local
 ```
 
 ---
 
-## Issue 3: Calico VXLAN MTU Error
+## Issue 2: Calico VXLAN MTU Error
 
 ### Symptoms
 - Calico pods stuck at 0/1 Ready
 - Logs show: `Failed to set vxlan tunnel device MTU error=invalid argument`
-- Calico autodetects wrong interface (wg0 instead of eth0)
+- Calico autodetects a tunnel/virtual interface instead of the LAN NIC
 
 ### Cause
-Calico tries to create VXLAN tunnel on WireGuard interface which has reduced MTU.
+Calico tries to create a VXLAN tunnel on a non-LAN interface with a reduced MTU.
 
 ### Fix
 ```bash
@@ -91,54 +48,40 @@ Calico tries to create VXLAN tunnel on WireGuard interface which has reduced MTU
 ssh <node> "sudo ip link delete vxlan.calico"
 
 # Delete stuck Calico pod
-kubectl delete pod -n kube-system <calico-node-xxx>
+kubectl delete pod -n calico-system <calico-node-xxx>
 ```
 
 ### Prevention
-Set Calico IP autodetection to correct interface:
-```bash
-kubectl set env daemonset/calico-node -n kube-system IP_AUTODETECTION_METHOD="interface=eth0,en.*,ens.*"
-```
+Keep Calico IP autodetection constrained to physical LAN interfaces (`interface=eth0,en.*,ens.*`).
 
 ---
 
-## Issue 4: Cross-Node Pod Communication Broken
+## Issue 3: Cross-Node Pod Communication Broken
 
 ### Symptoms
 - Pods can communicate on same node but not across nodes
-- DNS works when test pod lands on same node as CoreDNS
-- Calico BGP peers show "Passive" or "Connect" instead of "Established"
-
-### Cause
-Calico BGP mesh not fully established after network disruption.
+- DNS works only when test pod lands on same node as CoreDNS
 
 ### Fix
 ```bash
 # Restart Calico on all nodes
-kubectl rollout restart daemonset calico-node -n kube-system
+kubectl rollout restart daemonset calico-node -n calico-system
 
 # Wait for all to become 1/1 Ready
-kubectl get pods -n kube-system -l k8s-app=calico-node -w
+kubectl get pods -n calico-system -l k8s-app=calico-node -w
 ```
 
 ---
 
-## Issue 5: Prometheus/Grafana Shows Oracle VMs Offline
+## Issue 4: Metrics Unavailable (`kubectl top` / Grafana)
 
 ### Symptoms
-- Grafana dashboards show Oracle VMs as OFFLINE
-- `kubectl top nodes` shows `<unknown>` for Oracle VMs
-
-### Cause
-- Prometheus can't scrape node-exporter on Oracle VMs
-- metrics-server can't reach kubelet on Oracle VMs
+- `kubectl top nodes` fails or returns `<unknown>`
 
 ### Fix
-1. Ensure WireGuard is working on all nodes
-2. Add static scrape targets for Oracle VMs (already configured in prometheus helm-release)
-3. Restart metrics-server on a node that can reach Oracle VMs:
 ```bash
 kubectl rollout restart deployment metrics-server -n kube-system
+kubectl get pods -n kube-system -l k8s-app=metrics-server
 ```
 
 ---
@@ -148,28 +91,23 @@ kubectl rollout restart deployment metrics-server -n kube-system
 Run these in order:
 
 ```bash
-# 1. Restart WireGuard on all nodes
-sudo systemctl restart wg-quick@wg0
-ssh quinn-hpprobook430g6 "sudo systemctl restart wg-quick@wg0"
+# 1. Verify both local nodes are Ready
+kubectl get nodes -o wide
 
+# 2. Restart Calico
+kubectl rollout restart daemonset calico-node -n calico-system
 
-# 2. Verify connectivity
-ping -c 2 10.49.104.1
-ping -c 2 10.49.104.4
+# 3. Wait for Calico
+sleep 30
+kubectl get pods -n calico-system -l k8s-app=calico-node
 
-# 3. Restart Calico
-kubectl rollout restart daemonset calico-node -n kube-system
-
-# 4. Wait for Calico
-sleep 60
-kubectl get pods -n kube-system -l k8s-app=calico-node
-
-# 5. Restart CoreDNS
+# 4. Restart CoreDNS
 kubectl rollout restart deployment coredns -n kube-system
 
-# 6. Test DNS
+# 5. Test DNS
 kubectl run -it --rm dns-test --image=busybox --restart=Never -- nslookup kubernetes.default.svc.cluster.local
 
-# 7. If DNS works, reconcile Flux
-flux reconcile kustomization apps --with-source
+# 6. If DNS works, reconcile Flux
+kubectl annotate kustomization apps reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite -n flux-system
+kubectl -n flux-system get kustomizations
 ```

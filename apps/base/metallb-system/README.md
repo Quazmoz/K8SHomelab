@@ -31,7 +31,7 @@ Services of type `LoadBalancer` are automatically assigned IPs from the pool. Ke
 
 ## Patches Applied
 
-- **Speaker DaemonSet:** Oracle VMs excluded from MetalLB speaker (WireGuard incompatible)
+- **Speaker DaemonSet:** Retains a legacy node-affinity exclusion for retired Oracle VMs (`oracle-wireguard`, `oracle-groupmebot`, no longer in the cluster).
 - **Speaker arguments:** `--ignore-exclude-lb` lets the wired control-plane node participate despite kubeadm's default exclusion label.
 - **L2Advertisement:** `first-pool` is announced only by `orangepi6plus` on `enp97s0`. The HP worker remains available for workloads.
 

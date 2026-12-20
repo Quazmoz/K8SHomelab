@@ -38,7 +38,7 @@ Prometheus is the primary metrics collection and alerting system for the cluster
 
 ## Extra Scrape Targets
 
-- Oracle WireGuard node exporter: `10.49.104.1:9100`
+- MetalLB controller/speaker TLS metrics (port `9120`, delegated token auth via `metallb-metrics-auth-delegator`). *(Legacy Oracle VM WireGuard scrape target `10.49.104.1:9100` was removed; Oracle Cloud VMs are no longer in use in the cluster.)*
 
 ## Files
 

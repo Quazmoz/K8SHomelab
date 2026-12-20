@@ -28,7 +28,7 @@ Primary metrics collection, storage, and alerting system. Scrapes Kubernetes met
 
 - All components pinned to `quinn-hpprobook430g6` via nodeSelector
 - Custom alert rules defined inline in HelmRelease values (MCP, Loki, Postgres)
-- Extra scrape config for Oracle WireGuard node exporter (`10.49.104.1:9100`)
+- Extra scrape config for MetalLB TLS metrics on port `9120` (retired Oracle VM `10.49.104.1:9100` scrape target removed; Oracle VMs are no longer in the cluster)
 - Pushgateway enabled for ad-hoc metric pushing
 - Alertmanager enabled (internal, no external notification config)
 
