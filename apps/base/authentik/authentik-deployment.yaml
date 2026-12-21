@@ -50,6 +50,12 @@ spec:
             name: authentik-secrets
         - configMapRef:
             name: authentik-config
+        env:
+        # ponytail: remove once upstream Authentik strips `nonce`/`at_hash` inside
+        # IDToken.to_access_token() (OIDC Core §2 reserves nonce for ID tokens;
+        # IBM Context Forge v1.1.3 rejects external access tokens carrying `nonce`).
+        - name: PYTHONPATH
+          value: "/etc/authentik-patch"
         resources:
           requests:
             memory: "256Mi"
@@ -76,13 +82,75 @@ spec:
           mountPath: /media
         - name: templates
           mountPath: /templates
+        - name: oidc-patch
+          mountPath: /etc/authentik-patch
+          readOnly: true
       volumes:
       - name: media
         persistentVolumeClaim:
           claimName: authentik-media-pvc
       - name: templates
         emptyDir: {}
+      - name: oidc-patch
+        configMap:
+          name: authentik-oidc-patch
 
+---
+# Upgrade-safe Python import hook: Authentik 2026.8.3's IDToken.to_access_token()
+# leaves `nonce` on authorization-code access tokens, causing OIDC resource servers
+# like IBM Context Forge v1.1.3 to reject them as replayed ID tokens. Keeps `nonce`
+# intact on ID tokens (`to_jwt`) while stripping it only from access tokens.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-oidc-patch
+  namespace: apps
+  labels:
+    app: authentik
+data:
+  sitecustomize.py: |
+    import importlib.abc
+    import sys
+
+    class _StripAccessTokenNonceFinder(importlib.abc.MetaPathFinder):
+        _patching = False
+
+        def find_spec(self, fullname, path, target=None):
+            if fullname != "authentik.providers.oauth2.id_token" or self._patching:
+                return None
+            self._patching = True
+            try:
+                for finder in sys.meta_path:
+                    if finder is self:
+                        continue
+                    spec = finder.find_spec(fullname, path, target)
+                    if spec and spec.loader:
+                        orig_exec = spec.loader.exec_module
+
+                        def _exec(mod, _orig=orig_exec):
+                            _orig(mod)
+                            orig_fn = getattr(mod.IDToken, "to_access_token", None)
+                            if orig_fn and not getattr(orig_fn, "_nonce_stripped", False):
+                                def _wrapped(self, provider, token):
+                                    saved_nonce, saved_at_hash = self.nonce, self.at_hash
+                                    self.nonce = None
+                                    self.at_hash = None
+                                    try:
+                                        return orig_fn(self, provider, token)
+                                    finally:
+                                        self.nonce = saved_nonce
+                                        self.at_hash = saved_at_hash
+
+                                _wrapped._nonce_stripped = True
+                                mod.IDToken.to_access_token = _wrapped
+
+                        spec.loader.exec_module = _exec
+                        return spec
+            finally:
+                self._patching = False
+            return None
+
+    sys.meta_path.insert(0, _StripAccessTokenNonceFinder())
 ---
 # Authentik Worker
 apiVersion: apps/v1

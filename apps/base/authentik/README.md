@@ -43,7 +43,7 @@ Authentik is a self-hosted identity provider (IdP) that provides SSO and forward
 ## Protected Services
 
 - **Bifrost AI Gateway Admin UI (`https://bifrost.k8s.local`):** ForwardAuth proxy provider (`Bifrost Admin UI`) on the Embedded Outpost.
-- **IBM Context Forge (`http://mcp.k8s.local`):** OIDC Provider `IBM Context Forge` (`client_id: context-forge`, RS256, `email_verified: True`, groups `homelab-admins` / `mcp-operators` / `mcp-readonly`) + RFC 8693 token exchange (`grant_type: urn:ietf:params:oauth:grant-type:token-exchange`, ownerless Actor `context-forge-gateway`) targeting `IBM Context Forge MCP Downstream` (`client_id: context-forge-mcp-downstream`).
+- **IBM Context Forge (`http://mcp.k8s.local`):** OIDC Provider `IBM Context Forge` (`client_id: context-forge`, RS256, `email_verified: True`, groups `homelab-admins` / `mcp-operators` / `mcp-readonly`) + RFC 8693 token exchange (`grant_type: urn:ietf:params:oauth:grant-type:token-exchange`, ownerless Actor `context-forge-gateway`) targeting `IBM Context Forge MCP Downstream` (`client_id: context-forge-mcp-downstream`). `authentik-oidc-patch` ConfigMap strips `nonce`/`at_hash` from OAuth access tokens (leaving ID tokens intact) so Context Forge v1.1.3 validates browser SSO sessions cleanly.
 - **OpenWebUI (`http://openwebui.k8s.local`):** OIDC Provider `OpenWebUI` (`client_id: openwebui`), federated on `IBM Context Forge.jwt_federation_providers` for downstream OAuth identity alignment.
 
 ## Troubleshooting
