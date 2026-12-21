@@ -29,8 +29,8 @@ Central dashboard providing visibility into all homelab services with health mon
 - **Service list** has HTTP `siteMonitor` URLs only where a meaningful HTTP endpoint exists; TCP-only and internal platform cards are informational.
 - Config is loaded into an emptyDir volume via init container, not directly from PVC
 - **Tabs:** `Applications` contains Growth OS (n8n, Paperclip, SearXNG, changedetection.io, n8n Sandbox), active and paused AI/MCP, DevOps, data operations, and portfolio; `Cluster` contains Kubernetes workload/storage health, Growth OS Storage, internal platform service source links, and discovered tools
-- **Kubernetes summaries:** Blank `podSelector` values aggregate all pods in the `apps` and `kube-system` namespaces
-- **Prometheus summaries:** The `prometheusmetric` widgets show running/not-ready pods, pending/failed pods, recent restarts, bound/pending PVCs, requested bytes, and aggregate PVC utilization
+- **Kubernetes summaries:** `Apps Workloads` and `System Workloads` use live `prometheusmetric` widgets (running pods, running-not-ready pods, CPU cores, and working-set memory) instead of blank `podSelector: ""` Kubernetes cards.
+- **Prometheus summaries:** The `prometheusmetric` widgets show running/running-not-ready pods (excluding completed Job pods), pending/failed pods, recent restarts, bound/pending PVCs, requested bytes, aggregate PVC utilization, and `node_filesystem_*` backing-disk free space.
 
 ## Dependencies
 
@@ -53,7 +53,7 @@ Central dashboard providing visibility into all homelab services with health mon
 - Added n8n Sandbox, MCPO Gateway, Azure MCP, Grafana Alloy, PostgreSQL, Redis, Flux CD, NGINX Ingress, MetalLB, metrics-server, Sysbox and PostgreSQL backups.
 - Non-HTTP backends/infrastructure link to their UI or GitOps source and have **no synthetic uptime indicators**. The ClickUp MCP service has TCP-only liveness/readiness; remove its unreliable HTTP `siteMonitor`. The RedisInsight service and `/api/health` probe are aligned with its deployment, correcting the previous `redis-insight` DNS name.
 - Updated MCP Tools group (2026-12-18) to IBM Context Forge only: retired MCPO Gateway card and routed Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP cards through Context Forge. Do not embed new secrets in ConfigMap service cards.
-- `checksum/config` bumped to `v47-storage-cluster-tab-20261221` to move `Growth OS Storage` to the `Cluster` tab (after `v46-bifrost-20261220` added Bifrost AI Gateway under `AI & LLM`).
+- `checksum/config` bumped to `v48-cluster-widgets-fix-20261221`: replaced blank `Apps Workloads` / `System Workloads` cards with live Prometheus widgets, excluded completed Job pods from `Not Ready`, switched backing-disk cards to `node_filesystem_*`, and removed the NetworkPolicy-blocked `groupme-backend` `siteMonitor`.
 - Regression check: `python3 -m unittest discover -s scripts -p 'test_homepage_inventory.py'`. Update the paused-state assertions when reactivating a service rather than removing its card.
 - Validate GitOps build and rendered Homepage YAML, then Flux reconciliation and dashboard URLs on the real cluster. GitHub contents alone cannot establish pod readiness or on-LAN reachability.
 

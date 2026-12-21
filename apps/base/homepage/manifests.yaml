@@ -133,6 +133,8 @@ data:
                   query: '100 * (sum(growth_os_storage_used_bytes) and on() (count(growth_os_storage_used_bytes) == 3)) / sum(kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="apps",persistentvolumeclaim=~"n8n-data-pvc|changedetection-data-pvc|paperclip-data-pvc"})'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
         - n8n data:
             href: http://grafana.k8s.local/d/storage/storage?orgId=1
             icon: n8n.png
@@ -150,6 +152,8 @@ data:
                   query: '100 * growth_os_storage_used_bytes{persistentvolumeclaim="n8n-data-pvc"} / on(persistentvolumeclaim) kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="apps",persistentvolumeclaim="n8n-data-pvc"}'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
         - changedetection data:
             href: http://grafana.k8s.local/d/storage/storage?orgId=1
             icon: mdi-bell-ring-outline
@@ -167,6 +171,8 @@ data:
                   query: '100 * growth_os_storage_used_bytes{persistentvolumeclaim="changedetection-data-pvc"} / on(persistentvolumeclaim) kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="apps",persistentvolumeclaim="changedetection-data-pvc"}'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
         - Paperclip data:
             href: http://grafana.k8s.local/d/storage/storage?orgId=1
             icon: mdi-paperclip
@@ -184,6 +190,8 @@ data:
                   query: '100 * growth_os_storage_used_bytes{persistentvolumeclaim="paperclip-data-pvc"} / on(persistentvolumeclaim) kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="apps",persistentvolumeclaim="paperclip-data-pvc"}'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
         - HP backing disk (shared):
             href: http://grafana.k8s.local/d/storage/storage?orgId=1
             icon: mdi-harddisk
@@ -194,13 +202,15 @@ data:
               refreshInterval: 60000
               metrics:
                 - label: Free
-                  query: 'growth_os_storage_backing_available_bytes{node="quinn-hpprobook430g6"}'
+                  query: 'max(node_filesystem_avail_bytes{node="quinn-hpprobook430g6",mountpoint="/",fstype!="rootfs"})'
                   format:
                     type: bytes
                 - label: Used %
-                  query: '100 * (1 - growth_os_storage_backing_available_bytes{node="quinn-hpprobook430g6"} / growth_os_storage_backing_capacity_bytes{node="quinn-hpprobook430g6"})'
+                  query: '100 * (1 - max(node_filesystem_avail_bytes{node="quinn-hpprobook430g6",mountpoint="/",fstype!="rootfs"}) / max(node_filesystem_size_bytes{node="quinn-hpprobook430g6",mountpoint="/",fstype!="rootfs"}))'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
         - Orange Pi backing disk (shared):
             href: http://grafana.k8s.local/d/storage/storage?orgId=1
             icon: mdi-harddisk
@@ -211,13 +221,15 @@ data:
               refreshInterval: 60000
               metrics:
                 - label: Free
-                  query: 'growth_os_storage_backing_available_bytes{node="orangepi6plus"}'
+                  query: 'max(node_filesystem_avail_bytes{node="orangepi6plus",mountpoint="/",fstype!="rootfs"})'
                   format:
                     type: bytes
                 - label: Used %
-                  query: '100 * (1 - growth_os_storage_backing_available_bytes{node="orangepi6plus"} / growth_os_storage_backing_capacity_bytes{node="orangepi6plus"})'
+                  query: '100 * (1 - max(node_filesystem_avail_bytes{node="orangepi6plus",mountpoint="/",fstype!="rootfs"}) / max(node_filesystem_size_bytes{node="orangepi6plus",mountpoint="/",fstype!="rootfs"}))'
                   format:
                     type: percent
+                    options:
+                      maximumFractionDigits: 1
     - AI & LLM:
         - Bifrost AI Gateway:
             href: https://bifrost.k8s.local
@@ -290,9 +302,7 @@ data:
         - GroupMe MCP:
             href: http://mcp.k8s.local
             icon: mdi-message-text
-            description: GroupMe integration (via Context Forge)
-            siteMonitor: http://groupme-backend.apps.svc.cluster.local:5000/health
-            statusStyle: dot
+            description: GroupMe integration (NetworkPolicy-isolated behind Context Forge)
         - ClickUp MCP:
             href: http://mcp.k8s.local
             icon: mdi-checkbox-marked-circle
@@ -406,18 +416,64 @@ data:
             href: http://grafana.k8s.local/d/pod-resources/pod-resources?orgId=1
             icon: si-kubernetes
             description: Live status and resources for apps pods
-            namespace: apps
-            podSelector: ""
-            showStats: true
-            statusStyle: basic
+            widget:
+              type: prometheusmetric
+              url: http://prometheus-server.apps.svc.cluster.local
+              refreshInterval: 30000
+              metrics:
+                - label: Running
+                  query: 'sum(kube_pod_status_phase{namespace="apps",phase="Running"} == 1) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 0
+                - label: Not Ready
+                  query: 'sum((kube_pod_status_ready{namespace="apps",condition="false"} == 1) and on(namespace,pod) (kube_pod_status_phase{namespace="apps",phase="Running"} == 1)) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 0
+                - label: CPU Cores
+                  query: 'sum(rate(container_cpu_usage_seconds_total{namespace="apps",container!="",container!="POD"}[5m])) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 2
+                - label: Memory
+                  query: 'sum(container_memory_working_set_bytes{namespace="apps",container!="",container!="POD"}) or vector(0)'
+                  format:
+                    type: bytes
         - System Workloads:
             href: http://dashboard.k8s.local
             icon: kubernetes-dashboard.png
             description: Live status and resources for system pods
-            namespace: kube-system
-            podSelector: ""
-            showStats: true
-            statusStyle: basic
+            widget:
+              type: prometheusmetric
+              url: http://prometheus-server.apps.svc.cluster.local
+              refreshInterval: 30000
+              metrics:
+                - label: Running
+                  query: 'sum(kube_pod_status_phase{namespace=~"kube-system|calico-system|flux-system|ingress-nginx|metallb-system",phase="Running"} == 1) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 0
+                - label: Not Ready
+                  query: 'sum((kube_pod_status_ready{namespace=~"kube-system|calico-system|flux-system|ingress-nginx|metallb-system",condition="false"} == 1) and on(namespace,pod) (kube_pod_status_phase{namespace=~"kube-system|calico-system|flux-system|ingress-nginx|metallb-system",phase="Running"} == 1)) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 0
+                - label: CPU Cores
+                  query: 'sum(rate(container_cpu_usage_seconds_total{namespace=~"kube-system|calico-system|flux-system|ingress-nginx|metallb-system",container!="",container!="POD"}[5m])) or vector(0)'
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 2
+                - label: Memory
+                  query: 'sum(container_memory_working_set_bytes{namespace=~"kube-system|calico-system|flux-system|ingress-nginx|metallb-system",container!="",container!="POD"}) or vector(0)'
+                  format:
+                    type: bytes
         - Pod Health:
             href: http://grafana.k8s.local/d/pod-resources/pod-resources?orgId=1
             icon: mdi-cube-outline
@@ -434,7 +490,7 @@ data:
                     options:
                       maximumFractionDigits: 0
                 - label: Not Ready
-                  query: 'sum(kube_pod_status_ready{condition="false"} == 1) or vector(0)'
+                  query: 'sum((kube_pod_status_ready{condition="false"} == 1) and on(namespace,pod) (kube_pod_status_phase{phase="Running"} == 1)) or vector(0)'
                   format:
                     type: number
                     options:
@@ -708,7 +764,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v47-storage-cluster-tab-20261221"
+        checksum/config: "v48-cluster-widgets-fix-20261221"
     spec:
       serviceAccountName: homepage
       nodeSelector:
