@@ -10,51 +10,73 @@ data:
   storage.json: |-
     {
       "annotations": { "list": [] },
+      "description": "Cluster physical disks, I/O, Growth OS dedicated PVC usage, and Kubernetes PV/PVC health",
       "editable": true,
       "fiscalYearStartMonth": 0,
-      "graphTooltip": 0,
+      "graphTooltip": 1,
       "id": null,
       "links": [],
       "panels": [
         {
           "id": 1,
-          "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
-          "type": "text",
-          "title": "",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "type": "stat",
+          "title": "Physical Disk Free",
+          "description": "Combined free bytes across non-virtual mounts on selected nodes",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(max by (node, mountpoint) (node_filesystem_avail_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}))",
+              "instant": true
+            }
+          ],
           "options": {
-            "mode": "html",
-            "content": "<div style='text-align: center; padding: 10px;'><h1 style='margin: 0; color: #B877D9;'>💾 Storage Overview Dashboard</h1><p style='margin: 5px 0 0 0; color: #8e8e8e;'>PV usage, disk space trends, and IOPS</p></div>"
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 21474836480 },
+                  { "color": "green", "value": 53687091200 }
+                ]
+              }
+            }
           }
         },
         {
           "id": 2,
-          "gridPos": { "h": 4, "w": 8, "x": 0, "y": 3 },
-          "type": "stat",
-          "title": "Total PV Count",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "count(kube_persistentvolume_info)",
-              "instant": true
-            }
-          ]
-        },
-        {
-          "id": 3,
-          "gridPos": { "h": 4, "w": 8, "x": 8, "y": 3 },
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
           "type": "stat",
           "title": "Bound PVCs",
+          "description": "PVCs currently in Bound phase (uses sum, not count, to ignore 0-valued phase series)",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "count(kube_persistentvolumeclaim_status_phase{phase=\"Bound\"})",
+              "expr": "sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace=~\"$namespace\", phase=\"Bound\"})) or vector(0)",
               "instant": true
             }
           ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+          },
           "fieldConfig": {
             "defaults": {
+              "unit": "short",
+              "decimals": 0,
               "thresholds": {
                 "mode": "absolute",
                 "steps": [{ "color": "green", "value": null }]
@@ -63,62 +85,401 @@ data:
           }
         },
         {
-          "id": 4,
-          "gridPos": { "h": 4, "w": 8, "x": 16, "y": 3 },
+          "id": 3,
+          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
           "type": "stat",
           "title": "Pending PVCs",
+          "description": "PVCs waiting for a PersistentVolume binding (should be 0)",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "count(kube_persistentvolumeclaim_status_phase{phase=\"Pending\"}) or vector(0)",
+              "expr": "sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace=~\"$namespace\", phase=\"Pending\"})) or vector(0)",
               "instant": true
             }
           ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+          },
           "fieldConfig": {
             "defaults": {
+              "unit": "short",
+              "decimals": 0,
               "thresholds": {
                 "mode": "absolute",
-                "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }]
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 4,
+          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+          "type": "stat",
+          "title": "Released PVs",
+          "description": "Retain-policy PVs no longer bound to a claim (clear claimRef before rebinding)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(max by (persistentvolume) (kube_persistentvolume_status_phase{phase=\"Released\"})) or vector(0)",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 1 }
+                ]
               }
             }
           }
         },
         {
           "id": 5,
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 7 },
-          "type": "table",
-          "title": "Persistent Volumes",
+          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+          "type": "stat",
+          "title": "Total PVC Requested",
+          "description": "Sum of storage requests across PVCs (not enforced local-PV quotas)",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "kube_persistentvolume_capacity_bytes",
-              "format": "table",
+              "expr": "sum(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=~\"$namespace\"}))",
               "instant": true
             }
           ],
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": true, "uid": true },
-                "renameByName": { "persistentvolume": "PV Name", "storageclass": "Storage Class", "Value": "Capacity" }
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [{ "color": "blue", "value": null }]
               }
             }
-          ],
-          "fieldConfig": { "defaults": { "unit": "bytes" } }
+          }
         },
         {
           "id": 6,
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 15 },
-          "type": "table",
-          "title": "PVC Status",
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+          "type": "stat",
+          "title": "Total PV Capacity",
+          "description": "Declared capacity across all PersistentVolumes",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "kube_persistentvolumeclaim_info",
+              "expr": "sum(max by (persistentvolume) (kube_persistentvolume_capacity_bytes))",
+              "instant": true
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [{ "color": "purple", "value": null }]
+              }
+            }
+          }
+        },
+        {
+          "id": 10,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 4 },
+          "type": "row",
+          "title": "Physical Node Disks & I/O",
+          "collapsed": false
+        },
+        {
+          "id": 11,
+          "gridPos": { "h": 7, "w": 12, "x": 0, "y": 5 },
+          "type": "table",
+          "title": "Node Physical Filesystems",
+          "description": "Real host filesystems (excludes tmpfs, overlay, squashfs, vfat, and container mounts)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "Size",
+              "expr": "max by (node, mountpoint, device) (node_filesystem_size_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"})",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "Used",
+              "expr": "max by (node, mountpoint, device) (node_filesystem_size_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"} - node_filesystem_avail_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"})",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "Free",
+              "expr": "max by (node, mountpoint, device) (node_filesystem_avail_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"})",
+              "format": "table",
+              "instant": true
+            },
+            {
+              "refId": "UsedPct",
+              "expr": "100 * (1 - max by (node, mountpoint, device) (node_filesystem_avail_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}) / max by (node, mountpoint, device) (node_filesystem_size_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}))",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "node": 0,
+                  "mountpoint": 1,
+                  "device": 2,
+                  "Value #Size": 3,
+                  "Value #Used": 4,
+                  "Value #Free": 5,
+                  "Value #UsedPct": 6
+                },
+                "renameByName": {
+                  "node": "Node",
+                  "mountpoint": "Mount",
+                  "device": "Device",
+                  "Value #Size": "Total",
+                  "Value #Used": "Used",
+                  "Value #Free": "Free",
+                  "Value #UsedPct": "Used %"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [{ "displayName": "Used %", "desc": true }]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "align": "auto", "filterable": false }
+            },
+            "overrides": [
+              {
+                "matcher": { "id": "byRegexp", "options": "^(Total|Used|Free)$" },
+                "properties": [
+                  { "id": "unit", "value": "bytes" },
+                  { "id": "decimals", "value": 1 }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Used %" },
+                "properties": [
+                  { "id": "unit", "value": "percent" },
+                  { "id": "decimals", "value": 1 },
+                  { "id": "min", "value": 0 },
+                  { "id": "max", "value": 100 },
+                  { "id": "custom.cellOptions", "value": { "type": "gauge", "mode": "gradient" } },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "green", "value": null },
+                        { "color": "yellow", "value": 70 },
+                        { "color": "red", "value": 85 }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 12,
+          "gridPos": { "h": 7, "w": 12, "x": 12, "y": 5 },
+          "type": "timeseries",
+          "title": "Disk Space Used Trend (%)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * (1 - max by (node, mountpoint) (node_filesystem_avail_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}) / max by (node, mountpoint) (node_filesystem_size_bytes{node=~\"$node\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}))",
+              "legendFormat": "{{node}} ({{mountpoint}})"
+            }
+          ],
+          "options": {
+            "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+            "tooltip": { "mode": "multi", "sort": "desc" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "decimals": 1,
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "thresholdsStyle": { "mode": "dashed" }
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 75 },
+                  { "color": "red", "value": 85 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 13,
+          "gridPos": { "h": 7, "w": 8, "x": 0, "y": 12 },
+          "type": "timeseries",
+          "title": "Disk Throughput (Read / Write)",
+          "description": "Whole block devices only (excludes partition double-counting)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "Read",
+              "expr": "sum by (node, device) (rate(node_disk_read_bytes_total{node=~\"$node\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[5m]))",
+              "legendFormat": "{{node}} /dev/{{device}} Read"
+            },
+            {
+              "refId": "Write",
+              "expr": "sum by (node, device) (rate(node_disk_written_bytes_total{node=~\"$node\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[5m]))",
+              "legendFormat": "{{node}} /dev/{{device}} Write"
+            }
+          ],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi", "sort": "desc" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "min": 0,
+              "custom": { "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10 }
+            }
+          }
+        },
+        {
+          "id": 14,
+          "gridPos": { "h": 7, "w": 8, "x": 8, "y": 12 },
+          "type": "timeseries",
+          "title": "Disk IOPS & Utilization (%)",
+          "description": "Combined read+write IOPS and I/O busy percentage across physical disks",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "IOPS",
+              "expr": "sum by (node, device) (rate(node_disk_reads_completed_total{node=~\"$node\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[5m]) + rate(node_disk_writes_completed_total{node=~\"$node\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[5m]))",
+              "legendFormat": "{{node}} /dev/{{device}} IOPS"
+            },
+            {
+              "refId": "Busy",
+              "expr": "sum by (node, device) (rate(node_disk_io_time_seconds_total{node=~\"$node\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[5m])) * 100",
+              "legendFormat": "{{node}} /dev/{{device}} Busy %"
+            }
+          ],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi", "sort": "desc" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "iops",
+              "min": 0,
+              "custom": { "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 8 }
+            },
+            "overrides": [
+              {
+                "matcher": { "id": "byRegexp", "options": "Busy %$" },
+                "properties": [
+                  { "id": "unit", "value": "percent" },
+                  { "id": "max", "value": 100 },
+                  { "id": "custom.axisPlacement", "value": "right" },
+                  { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [6, 4] } }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 15,
+          "gridPos": { "h": 7, "w": 8, "x": 16, "y": 12 },
+          "type": "timeseries",
+          "title": "Growth OS Dedicated PVC Usage",
+          "description": "Actual directory bytes reported by growth-os-storage exporters (independent of shared host filesystem)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (persistentvolumeclaim, node) (growth_os_storage_used_bytes{node=~\"$node\"})",
+              "legendFormat": "{{persistentvolumeclaim}} ({{node}})"
+            }
+          ],
+          "options": {
+            "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+            "tooltip": { "mode": "multi", "sort": "desc" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "min": 0,
+              "custom": { "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 15 }
+            }
+          }
+        },
+        {
+          "id": 20,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 19 },
+          "type": "row",
+          "title": "Kubernetes Persistent Volumes & Claims",
+          "collapsed": false
+        },
+        {
+          "id": 21,
+          "gridPos": { "h": 11, "w": 12, "x": 0, "y": 20 },
+          "type": "table",
+          "title": "Persistent Volume Claims (PVCs)",
+          "description": "Clean PVC inventory with phase, bound PV, storage class, and requested capacity",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (namespace, persistentvolumeclaim, volumename, storageclass, phase) (max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=~\"$namespace\"}) * on (namespace, persistentvolumeclaim) group_left (volumename, storageclass) max by (namespace, persistentvolumeclaim, volumename, storageclass) (kube_persistentvolumeclaim_info{namespace=~\"$namespace\"}) * on (namespace, persistentvolumeclaim) group_left (phase) (max by (namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{namespace=~\"$namespace\"}) == 1))",
               "format": "table",
               "instant": true
             }
@@ -127,49 +488,201 @@ data:
             {
               "id": "organize",
               "options": {
-                "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": true, "uid": true },
-                "renameByName": { "persistentvolumeclaim": "PVC Name", "namespace": "Namespace", "storageclass": "Storage Class", "volumename": "Bound PV" }
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "namespace": 0,
+                  "persistentvolumeclaim": 1,
+                  "phase": 2,
+                  "volumename": 3,
+                  "storageclass": 4,
+                  "Value": 5
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "persistentvolumeclaim": "PVC",
+                  "phase": "Phase",
+                  "volumename": "Bound PV",
+                  "storageclass": "Class",
+                  "Value": "Requested"
+                }
               }
             }
-          ]
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [{ "displayName": "Requested", "desc": true }]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "align": "auto", "filterable": true }
+            },
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Namespace" },
+                "properties": [{ "id": "custom.width", "value": 95 }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Class" },
+                "properties": [{ "id": "custom.width", "value": 115 }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Phase" },
+                "properties": [
+                  { "id": "custom.width", "value": 90 },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background", "mode": "basic" } },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Bound": { "color": "dark-green", "index": 0 },
+                          "Pending": { "color": "dark-red", "index": 1 },
+                          "Lost": { "color": "dark-red", "index": 2 }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Requested" },
+                "properties": [
+                  { "id": "unit", "value": "bytes" },
+                  { "id": "decimals", "value": 1 },
+                  { "id": "custom.width", "value": 105 }
+                ]
+              }
+            ]
+          }
         },
         {
-          "id": 7,
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
-          "type": "timeseries",
-          "title": "Disk Space Used (Root FS)",
+          "id": 22,
+          "gridPos": { "h": 11, "w": 12, "x": 12, "y": 20 },
+          "type": "table",
+          "title": "Persistent Volumes (PVs)",
+          "description": "All PVs with phase (highlights Released Retain volumes), reclaim policy, local path, and capacity",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [
             {
               "refId": "A",
-              "expr": "100 - (node_filesystem_avail_bytes{mountpoint=\"/\", fstype!=\"rootfs\"} / node_filesystem_size_bytes{mountpoint=\"/\", fstype!=\"rootfs\"} * 100)",
-              "legendFormat": "{{instance}}"
+              "expr": "max by (persistentvolume, phase, reclaim_policy, local_path, storageclass) (max by (persistentvolume) (kube_persistentvolume_capacity_bytes) * on (persistentvolume) group_left (storageclass, reclaim_policy, local_path) max by (persistentvolume, storageclass, reclaim_policy, local_path) (kube_persistentvolume_info) * on (persistentvolume) group_left (phase) (max by (persistentvolume, phase) (kube_persistentvolume_status_phase) == 1))",
+              "format": "table",
+              "instant": true
             }
           ],
-          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } }
-        },
-        {
-          "id": 8,
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 23 },
-          "type": "timeseries",
-          "title": "Disk I/O Utilization",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "targets": [
+          "transformations": [
             {
-              "refId": "A",
-              "expr": "rate(node_disk_io_time_seconds_total[5m]) * 100",
-              "legendFormat": "{{instance}} - {{device}}"
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "storageclass": true },
+                "indexByName": {
+                  "persistentvolume": 0,
+                  "phase": 1,
+                  "reclaim_policy": 2,
+                  "local_path": 3,
+                  "Value": 4
+                },
+                "renameByName": {
+                  "persistentvolume": "PV Name",
+                  "phase": "Phase",
+                  "reclaim_policy": "Reclaim",
+                  "local_path": "Host Path",
+                  "Value": "Capacity"
+                }
+              }
             }
           ],
-          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } }
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [{ "displayName": "Capacity", "desc": true }]
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "align": "auto", "filterable": true }
+            },
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Phase" },
+                "properties": [
+                  { "id": "custom.width", "value": 95 },
+                  { "id": "custom.cellOptions", "value": { "type": "color-background", "mode": "basic" } },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Bound": { "color": "dark-green", "index": 0 },
+                          "Released": { "color": "dark-orange", "index": 1 },
+                          "Available": { "color": "dark-blue", "index": 2 },
+                          "Pending": { "color": "dark-yellow", "index": 3 },
+                          "Failed": { "color": "dark-red", "index": 4 }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Reclaim" },
+                "properties": [{ "id": "custom.width", "value": 80 }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Capacity" },
+                "properties": [
+                  { "id": "unit", "value": "bytes" },
+                  { "id": "decimals", "value": 1 },
+                  { "id": "custom.width", "value": 100 }
+                ]
+              }
+            ]
+          }
         }
       ],
       "refresh": "30s",
       "schemaVersion": 39,
-      "tags": ["storage", "pv", "pvc"],
-      "templating": { "list": [] },
-      "time": { "from": "now-1h", "to": "now" },
+      "tags": ["storage", "pv", "pvc", "homelab"],
+      "templating": {
+        "list": [
+          {
+            "name": "node",
+            "label": "Node",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "query": {
+              "query": "label_values(node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs|proc|sysfs|cgroup.*|autofs|fuse.*|vfat|rootfs\"}, node)",
+              "refId": "StandardVariableQuery"
+            },
+            "includeAll": true,
+            "multi": true,
+            "allValue": ".*",
+            "current": { "selected": true, "text": "All", "value": "$__all" },
+            "refresh": 2,
+            "sort": 1
+          },
+          {
+            "name": "namespace",
+            "label": "Namespace",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "query": {
+              "query": "label_values(kube_persistentvolumeclaim_info, namespace)",
+              "refId": "StandardVariableQuery"
+            },
+            "includeAll": true,
+            "multi": true,
+            "allValue": ".*",
+            "current": { "selected": true, "text": "All", "value": "$__all" },
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
+      },
+      "time": { "from": "now-6h", "to": "now" },
       "title": "Storage Overview",
       "uid": "storage",
-      "version": 1
+      "version": 2
     }

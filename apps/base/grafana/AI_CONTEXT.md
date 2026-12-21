@@ -47,3 +47,4 @@ Central dashboarding and visualization platform. Consumes metrics from Prometheu
 
 2026-10-21 maintenance: the application image is pinned to `13.2.4`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
 2026-12-20 maintenance: migrated `dashboards/mcp-tools.yaml` and `dashboards/mcp-security-audit.yaml` exclusively to IBM Context Forge (`context-forge`, `context-forge-web-ui`, and active Streamable HTTP MCP backends) after complete removal of MCPO.
+2026-12-21 maintenance: rebuilt `dashboards/storage.yaml` (`uid: storage`) with `Node`/`Namespace` variables, fixed `sum()` PVC phase counts (resolving false Pending PVC counts), PromQL-aggregated PV/PVC/physical-disk tables (removing Helm/Flux scrape-label noise), whole-device disk throughput/IOPS, and Growth OS dedicated PVC usage.
