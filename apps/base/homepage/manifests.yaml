@@ -41,11 +41,6 @@ data:
         style: row
         columns: 4
         tab: Applications
-      Growth OS Storage:
-        icon: mdi-database-outline
-        style: row
-        columns: 4
-        tab: Applications
       DevOps:
         icon: mdi-infinity
         style: row
@@ -68,6 +63,11 @@ data:
         tab: Applications
       Kubernetes Cluster:
         icon: si-kubernetes
+        style: row
+        columns: 4
+        tab: Cluster
+      Growth OS Storage:
+        icon: mdi-database-outline
         style: row
         columns: 4
         tab: Cluster
@@ -708,7 +708,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v46-bifrost-20261220"
+        checksum/config: "v47-storage-cluster-tab-20261221"
     spec:
       serviceAccountName: homepage
       nodeSelector:
