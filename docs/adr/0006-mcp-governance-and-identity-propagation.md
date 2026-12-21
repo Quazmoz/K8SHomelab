@@ -1,9 +1,9 @@
 # ADR-0006: MCP Governance, Identity Propagation & Confused Deputy Mitigation
 
-- **Status:** `Proposed`
-- **Date:** 2026-12-20
+- **Status:** `Accepted`
+- **Date:** 2026-12-21
 - **Deciders:** Quinn Favo (Platform Owner)
-- **Related Manifests/Paths:** `apps/base/mcp-servers/contextforge/context-forge.yaml`, `apps/base/mcp-servers/contextforge/kubernetes-mcp-server.yaml`, `apps/base/mcp-servers/contextforge/postgres-mcp.yaml`, `apps/base/mcp-servers/contextforge/groupme-netpol.yaml`, `docs/MCP_SECURITY_SHOWCASE.md`
+- **Related Manifests/Paths:** `apps/base/mcp-servers/contextforge/context-forge.yaml`, `apps/base/mcp-servers/contextforge/context-forge-oidc.secret.enc.yaml`, `apps/base/mcp-servers/contextforge/kubernetes-mcp-server.yaml`, `apps/base/mcp-servers/contextforge/postgres-mcp.yaml`, `apps/base/mcp-servers/contextforge/groupme-netpol.yaml`, `apps/base/authentik/`, `docs/MCP_SECURITY_SHOWCASE.md`
 
 ---
 
@@ -38,19 +38,32 @@ All homelab MCP tools are already consolidated behind **IBM Context Forge v1.1.3
 
 ## Decision Outcome
 
-**Proposed option:** **Two-Plane Governance (K8s RBAC vs. Tool/MCP RBAC) with OAuth2/JWT Identity Propagation**
+**Chosen option:** **Two-Plane Governance (K8s RBAC vs. Tool/MCP RBAC) with Authentik OIDC, Team-Scoped Virtual Servers & RFC 8693 Token Delegation**
 
-1. **Plane 1 — Kubernetes RBAC & Pod Isolation (Infrastructure Boundary):**
-   - Set `automountServiceAccountToken: false` on every MCP server that does not talk to the Kubernetes API (`postgres-mcp`, `azure-mcp-go`, `clickup-mcp-server`, `groupme-backend`, `context-forge`).
-   - Retain `kubernetes-mcp-cluster-reader` (`get`/`list`/`watch` only, explicit exclusion of `secrets` and `events` with sensitive annotations if needed) + `read_only = true` + `readOnlyRootFilesystem: true` + `drop: [ALL]` on `kubernetes-mcp-server`.
-   - Enforce Calico ingress `NetworkPolicy` (ADR-0005) on **all** MCP backends permitting TCP ingress **exclusively** from `app: context-forge` (removing direct `openwebui`/`n8n` bypasses from `groupme-netpol.yaml`).
-2. **Plane 2 — Tool/MCP RBAC & OAuth2/JWT Propagation (Identity Boundary):**
-   - Enable `AUTH_REQUIRED: "true"` on `context-forge` and integrate with **Authentik OIDC** (ADR-0003) so every call carries a short-lived, audience-scoped JWT (`aud: context-forge`, `sub`, `groups`).
-   - Issue **distinct non-human identities** per orchestrator (`svc-openwebui`, `svc-n8n`, `svc-paperclip-growth`, `svc-paperclip-ops`) rather than sharing one admin JWT.
-   - Partition Context Forge **Virtual Servers by trust tier**: read-only diagnostic tools (K8s read, Postgres read) separated from write-capable SaaS/workflow tools (n8n triggers, ClickUp writes, GroupMe sends). Write-capable Virtual Servers require explicit scopes and, for autonomous agents, Paperclip HITL approval (ADR-0007).
-   - **Confused Deputy mitigation:** Propagate caller identity (`Authorization` / `X-Upstream-Authorization` / OAuth2 On-Behalf-Of token exchange where supported) so upstream backends authorize against the **originating user/agent**, not the gateway's identity.
-3. **Database Least Privilege (`postgres-mcp`):**
-   - Replace the `postgres` superuser in `apps/base/mcp-servers/contextforge/postgres-mcp.yaml` with a dedicated PostgreSQL role (`mcp_readonly`) granted `CONNECT` + `USAGE` + `SELECT` **only** on non-sensitive schemas/tables—explicitly denying `groupme_tokens`, `context_forge` credential tables, and `authentik` secrets even if DBHub's `readonly = true` flag is bypassed.
+### Implemented Controls (Enforced Live — 2026-12-21)
+
+1. **Authentik 2026.8.3 OIDC Integration & Mandatory Auth (`apps/base/mcp-servers/contextforge/context-forge.yaml`):**
+   - Enabled `AUTH_REQUIRED="true"`, `MCP_REQUIRE_AUTH="true"`, `SSO_ENABLED="true"`, `SSO_AUTO_CREATE_USERS="true"`, and `SSO_API_TOKEN_AUTH_ENABLED="true"` on IBM Context Forge (`v1.1.3`), backed by SOPS-encrypted `context-forge-oidc` (`apps/base/mcp-servers/contextforge/context-forge-oidc.secret.enc.yaml`).
+   - Provisioned Authentik OIDC Provider & Application `IBM Context Forge` (`slug: context-forge`, `client_id: context-forge`, RS256 via `authentik Self-signed Certificate`, `sub_mode: user_email`, custom verified `email` scope mapping returning `email_verified: true` because Authentik's default mapping returns `false`).
+   - Added `hostAliases` (`auth.k8s.local` → `10.101.2.148`, `ingress-nginx-controller` ClusterIP inside `SSRF_ALLOWED_NETWORKS` `10.96.0.0/12`) so browser SSO and in-cluster OIDC/RFC 8693 requests share one canonical issuer (`http://auth.k8s.local/application/o/context-forge/`), and routed `/auth/sso` and `/oauth` on `context-forge-ingress` directly to `context-forge:4444`.
+   - Enabled `trusted_for_api_auth=true` and `api_audience="context-forge"` on the `authentik` SSO provider so Context Forge validates external Authentik RS256 Bearer JWTs directly via JWKS without weakening audience verification.
+2. **Group-to-Role & Group-to-Team RBAC Mapping:**
+   - Authentik groups map automatically to Context Forge roles (`SSO_GENERIC_ROLE_MAPPINGS`, `SSO_GENERIC_GROUPS_CLAIM="groups"`, `SSO_GENERIC_DEFAULT_ROLE="platform_viewer"`) and teams (`team_mapping` on `sso_providers`):
+     - `homelab-admins` / `authentik Admins` → `platform_admin` + `homelab-admins` team (`db21ffff93c943b5b37f2daa09e3b92c`, `owner`)
+     - `mcp-operators` → `developer` + `mcp-operators` team (`cb74bb2dd8844a6b9801267d12feebf7`, `member`)
+     - `mcp-readonly` → `platform_viewer` + `mcp-readonly` team (`a447ecfcc9c04c6ba2570d226e16b9f7`, `member`)
+   - Scoped privileged Virtual Servers, Gateways, and Tools to `visibility="team"`: `Kubernetes MCP`, `Postgres MCP`, `n8n MCP`, and `Azure Small MCP` belong to `homelab-admins`; `ClickUp MCP` belongs to `mcp-operators`; `GroupMe MCP` remains `public` because it requires per-user `X-Upstream-Authorization` passthrough.
+3. **Per-User OAuth Storage & RFC 8693 (`actor_token`) Token Delegation:**
+   - Enabled `OAUTH_TOKEN_BACKEND="database"`, `OAUTH_TOKEN_RETRIEVAL_ENABLED="true"`, and `OAUTH_DISCOVERY_ENABLED="true"` on Context Forge.
+   - Configured Authentik `2026.8.3` with `grant_types=["authorization_code", "refresh_token", "client_credentials", "urn:ietf:params:oauth:grant-type:token-exchange"]`, an ownerless gateway `Actor` (`context-forge-gateway`, `parent=None`), and a federated downstream OAuth2 provider (`IBM Context Forge MCP Downstream`, `client_id: context-forge-mcp-downstream`, `jwt_federation_providers=[IBM Context Forge]`).
+   - Provisioned an Authentik OIDC provider for `OpenWebUI` (`client_id: openwebui`, federated on `IBM Context Forge.jwt_federation_providers`) so OpenWebUI (`v0.14.3`) can pass user Authentik OAuth tokens to Context Forge via `auth_type: "system_oauth"` (or `oauth_2.1`), with scope `openid profile email` and RFC 8693 audience exchange when calling Context Forge (`aud: context-forge`).
+
+### Remaining Follow-Up Hardening (Deferred to Dedicated Episodes)
+
+4. **Plane 1 — Kubernetes Pod & Calico Isolation (ADR-0005, untouched in Episode 3):**
+   - Set `automountServiceAccountToken: false` on non-K8s MCP pods and enforce Calico ingress `NetworkPolicy` permitting TCP ingress exclusively from `app: context-forge` (out of scope for this rollout per guardrails).
+5. **Database Least Privilege (`postgres-mcp`):**
+   - Replace the `postgres` superuser in `apps/base/mcp-servers/contextforge/postgres-mcp.yaml` with a dedicated PostgreSQL role (`mcp_readonly`) granted `SELECT` only on non-sensitive schemas/tables.
 
 ## Security & Operational Consequences
 
@@ -60,12 +73,15 @@ All homelab MCP tools are already consolidated behind **IBM Context Forge v1.1.3
 
 ## Verification / Failure Test
 
-1. **Unauthenticated rejection test (negative test):**
+1. **Unauthenticated rejection test (verified live 2026-12-21):**
    ```bash
    curl -i -X POST http://mcp.k8s.local/servers/615c1abfec6a4a588872c4d8f336a22d/mcp \
      -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-   # Expected: HTTP 401 Unauthorized (never 200)
+   # Verified: HTTP 401 {"detail":"Authentication required for MCP endpoints"}
    ```
-2. **Confused Deputy / scope-escalation test:** Present a read-only agent JWT (`groups: ["mcp-readonly"]`) to a write-capable Virtual Server (e.g., n8n or GroupMe send) and verify HTTP `403 Forbidden`.
-3. **PostgreSQL DB-level privilege test:** Connect as `mcp_readonly` and verify `SELECT * FROM groupme_tokens...` and `CREATE TABLE test(id int);` both fail with PostgreSQL `permission denied` (independent of DBHub's TOML flag).
+2. **Two-user Confused Deputy / RBAC test (verified live 2026-12-21):**
+   - **Admin (`quinn.admin@homelab.lan`, Authentik group `homelab-admins` → `platform_admin` + `homelab-admins` team):** `tools/call` `kubernetes-mcp-namespaces-list` on `/servers/615c1abfec6a4a588872c4d8f336a22d/mcp` → **HTTP 200 Allowed**, logged with `user_id: "quinn.admin@homelab.lan"`.
+   - **Restricted viewer (`mcp.viewer@homelab.lan`, Authentik group `mcp-readonly` → `platform_viewer` + `mcp-readonly` team):** identical `tools/call` on Kubernetes MCP and `tools/list` on Postgres MCP → **HTTP 403 `{"detail":"Access denied"}`**, logged with `user_email: "mcp.viewer@homelab.lan"`.
+3. **RFC 8693 (`actor_token`) Token Delegation test (verified live 2026-12-21):**
+   - `POST http://auth.k8s.local/application/o/token/` with `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, `subject_token=<quinn-admin JWT>`, `actor_token=<context-forge-gateway Actor JWT>`, `audience=context-forge-mcp-downstream` → **HTTP 200** returning an RS256 JWT carrying `sub: "quinn.admin@homelab.lan"`, `act: {"sub": "context-forge-gateway@homelab.lan"}`, `aud: "context-forge-mcp-downstream"`, and `groups: ["homelab-admins"]`, audited in Authentik as `token_exchange`.
 4. **K8s Secret denial test:** Ask `kubernetes-mcp-server` (or `kubectl auth can-i get secrets --as=system:serviceaccount:apps:kubernetes-mcp-server -A`) and confirm `no`.

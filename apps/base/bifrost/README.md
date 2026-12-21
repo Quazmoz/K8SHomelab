@@ -22,6 +22,8 @@
 | **Database** | Shared PostgreSQL (`postgres-service:5432`, DB `bifrost`) |
 | **Resources** | Requests: `100m` / `128Mi`, Limits: `1000m` / `512Mi` |
 | **Plugins** | `telemetry`, `logging`, `governance` (MCP explicitly disabled) |
+| **Virtual Keys** | `vk-openwebui` (\$20/1M, Free→Paid), `vk-n8n` (\$10/1M, Free-only Gemini), `vk-paperclip` (\$25/1M, Free→Paid) |
+| **Gemini Failover** | `Free tier` (`weight: 1`) → `Paid Tier` (`weight: 0`, `env.GEMINI_API_KEY`) with `max_retries: 2` |
 | **Graceful Drain** | `terminationGracePeriodSeconds: 60` + `preStop: sleep 15` |
 
 ## Secrets Setup (SOPS + Age)

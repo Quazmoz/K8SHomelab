@@ -6,6 +6,7 @@ resources:
   # All MCP backends (Azure, ClickUp, GroupMe, Kubernetes, Postgres, n8n) are
   # exposed exclusively through IBM Context Forge (mcp.k8s.local).
   - contextforge/context-forge-auth.secret.enc.yaml
+  - contextforge/context-forge-oidc.secret.enc.yaml
   - contextforge/context-forge-secrets.secret.enc.yaml
   - contextforge/context-forge.yaml
   - contextforge/context-forge-web-ui.yaml

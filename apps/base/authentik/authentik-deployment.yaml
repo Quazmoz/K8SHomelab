@@ -175,6 +175,11 @@ metadata:
   annotations:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    # Alias Keycloak-style /realms/<slug>/.well-known/openid-configuration to Authentik's
+    # standard /application/o/<slug>/.well-known/openid-configuration so OIDC clients that
+    # expect a Keycloak discovery path (such as ContextForge Web UI BFF) discover Authentik natively.
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      rewrite ^/realms/([^/]+)/\.well-known/openid-configuration$ /application/o/$1/.well-known/openid-configuration break;
     # Homepage annotations
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: "Admin"

@@ -37,6 +37,9 @@ Dedicated **LLM-only AI Gateway** (`ADR-0004`) handling multi-provider routing, 
   - Machine inference (`http://bifrost.apps.svc.cluster.local:8080/v1`) bypasses Ingress/Authentik and requires Bifrost Virtual Keys (`enforceAuthOnInference: true`, `plugins.governance.config.is_vk_mandatory: true`).
   - `/metrics` is whitelisted internally for Prometheus (`NetworkPolicy`-confined) and blocked (`403`) on the external Ingress.
 - **Plugins Enabled Declaratively:** `telemetry` (`/metrics` scraped via `prometheus.io/scrape: "true"` pod annotations), `logging` (captures `X-OpenWebUI-User-*` & `X-authentik-username` headers), `governance` (mandatory Virtual Keys).
+- **Virtual Keys & Gemini Failover (2026-12-21):**
+  - `vk-openwebui` (`$20/1M`, 200k TPM / 60 RPM) and `vk-paperclip` (`$25/1M`, 300k TPM / 60 RPM) bind Gemini `Free tier` (`weight: 1`) + `Paid Tier` (`weight: 0`, `ref: env.GEMINI_API_KEY`) with `gemini` provider `network_config.max_retries: 2` for transparent Free → Paid failover.
+  - `vk-n8n` (`$10/1M`, 100k TPM / 30 RPM) binds Gemini **`Free tier` only** (`99d41c3a-a390-40d5-a31b-9c2204d98343`) so headless workflows cannot spill over onto paid Gemini quota.
 - **MCP Disabled:** `bifrost.mcp.enabled: false`.
 - **Graceful Shutdown:** `terminationGracePeriodSeconds: 60` with `sleep 15` `preStop` hook for SSE streaming drain.
 

@@ -120,13 +120,13 @@ spec:
           value: "paperclip"
         - name: OTEL_SERVICE_VERSION
           value: "2026.1214.0"
-        # Ollama Cloud: OpenCode's built-in "ollama-cloud" provider turns on when
-        # OLLAMA_API_KEY (paperclip-secrets) is set. Agents: adapter OpenCode, model
-        # ollama-cloud/nemotron-3-super. Cloudflare Workers AI ("cloudflare-workers-ai")
-        # turns on via CLOUDFLARE_API_KEY + CLOUDFLARE_ACCOUNT_ID; helper/title calls use its
-        # cheap GLM-4.7-Flash (131k ctx, tool calls).
+        # Helper/title calls route through Bifrost (`vk-paperclip`) rather than direct
+        # Cloudflare Workers AI; legacy `paperclip-secrets` keys remain mounted for
+        # trivial rollback and existing `ollama-cloud` agents until migrated.
         - name: PAPERCLIP_OPENCODE_SMALL_MODEL
-          value: "cloudflare-workers-ai/@cf/zai-org/glm-4.7-flash"
+          value: "bifrost/cloudflare/@cf/zai-org/glm-4.7-flash"
+        - name: OPENCODE_CONFIG
+          value: "/etc/paperclip-opencode/opencode.jsonc"
         # Bifrost LLM Inference Plane (ADR-0004) — OpenAI-compatible internal endpoint for
         # API-key / OpenCode agents. Uses BIFROST_* names rather than global OPENAI_* so
         # `codex_local` OAuth subscription agents are not overridden (non-destructive).
@@ -144,6 +144,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /paperclip
+        - name: opencode-config
+          mountPath: /etc/paperclip-opencode
+          readOnly: true
         resources:
           requests:
             cpu: 200m
@@ -185,6 +188,52 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: paperclip-data-pvc
+      - name: opencode-config
+        configMap:
+          name: paperclip-opencode-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: paperclip-opencode-config
+  namespace: apps
+  labels:
+    app: paperclip
+    app.kubernetes.io/name: paperclip
+    app.kubernetes.io/part-of: ai-stack
+data:
+  opencode.jsonc: |
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "provider": {
+        "bifrost": {
+          "npm": "@ai-sdk/openai-compatible",
+          "name": "Bifrost AI Gateway",
+          "options": {
+            "baseURL": "{env:BIFROST_BASE_URL}",
+            "apiKey": "{env:BIFROST_API_KEY}"
+          },
+          "models": {
+            "gemini/gemini-2.5-flash": {
+              "name": "Gemini 2.5 Flash (Bifrost)",
+              "limit": { "context": 1048576, "output": 65536 }
+            },
+            "gemini/gemini-2.5-pro": {
+              "name": "Gemini 2.5 Pro (Bifrost)",
+              "limit": { "context": 1048576, "output": 65536 }
+            },
+            "cloudflare/@cf/zai-org/glm-4.7-flash": {
+              "name": "GLM 4.7 Flash via Cloudflare (Bifrost)",
+              "limit": { "context": 131072, "output": 16384 }
+            },
+            "openrouter/openrouter/free": {
+              "name": "OpenRouter Free (Bifrost)",
+              "limit": { "context": 131072, "output": 8192 }
+            }
+          }
+        }
+      }
+    }
 ---
 apiVersion: v1
 kind: Service

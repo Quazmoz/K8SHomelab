@@ -37,7 +37,7 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 ## Dependencies
 
 - **Depends on:** PostgreSQL (`authentik` database), Redis (session/cache backend)
-- **Depended on by:** Any auth-protected services using Authentik forward-auth annotations
+- **Depended on by:** Bifrost Admin UI (ForwardAuth), IBM Context Forge (OIDC SSO, external API JWT validation, group-to-team RBAC, RFC 8693 `actor_token` delegation via `context-forge-gateway` Actor), OpenWebUI (OIDC provider `openwebui` federated on `context-forge`)
 
 ## Modification Notes
 
@@ -45,4 +45,6 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 - The `.yaml.template` file shows secret structure for reference
 - Both server and worker share the same ConfigMap and secrets
 - Forward-auth is configured via NGINX ingress annotations on protected services (not here)
-- Configuration of auth flows, providers, and applications happens in the Authentik GUI
+- OIDC providers (`IBM Context Forge`, `IBM Context Forge MCP Downstream`, `OpenWebUI`) use custom ScopeMapping `Homelab OAuth Mapping: OpenID email (verified)` (`email_verified: True`) and explicit `grant_types` including `urn:ietf:params:oauth:grant-type:token-exchange` for RFC 8693 delegation
+- The `authentik` Ingress rewrites `/realms/<slug>/.well-known/openid-configuration` → `/application/o/<slug>/.well-known/openid-configuration` so Keycloak-path OIDC clients (like `context-forge-web-ui` BFF) discover Authentik natively
+- Configuration of auth flows, providers, groups (`homelab-admins`, `mcp-operators`, `mcp-readonly`), and applications happens in the Authentik GUI / `ak shell`

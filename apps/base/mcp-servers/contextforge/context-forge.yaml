@@ -38,6 +38,13 @@ spec:
       nodeSelector:
         kubernetes.io/hostname: quinn-hpprobook430g6
       serviceAccountName: context-forge
+      # Resolve LAN IdP hostname via in-cluster ingress-nginx ClusterIP (inside
+      # SSRF_ALLOWED_NETWORKS 10.96.0.0/12) so browser SSO and server-to-server
+      # OIDC/RFC 8693 token exchange share one canonical issuer (http://auth.k8s.local).
+      hostAliases:
+      - ip: "10.101.2.148"
+        hostnames:
+        - "auth.k8s.local"
       containers:
       - name: context-forge
         image: ghcr.io/ibm/mcp-context-forge:v1.1.3@sha256:527b7e267387f8631d45380fcfec4a25f88e4b5a1a160ec80a1f3a8784f59c0f
@@ -77,9 +84,65 @@ spec:
         - name: UI_BASE_URL
           value: "http://mcp.k8s.local"
         
-        # Authentication
+        # Authentication & Human-to-Agent RBAC (ADR-0003 / ADR-0006)
         - name: AUTH_REQUIRED
-          value: "false"
+          value: "true"
+        - name: MCP_REQUIRE_AUTH
+          value: "true"
+        # Authentik 2026.8.3 OIDC SSO + External IdP Bearer Token Validation
+        - name: SSO_ENABLED
+          value: "true"
+        - name: SSO_AUTO_CREATE_USERS
+          value: "true"
+        - name: SSO_API_TOKEN_AUTH_ENABLED
+          value: "true"
+        - name: SSO_ISSUERS
+          value: '["http://auth.k8s.local/application/o/context-forge/"]'
+        - name: SSO_GENERIC_ENABLED
+          value: "true"
+        - name: SSO_GENERIC_PROVIDER_ID
+          value: "authentik"
+        - name: SSO_GENERIC_DISPLAY_NAME
+          value: "Authentik SSO"
+        - name: SSO_GENERIC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: context-forge-oidc
+              key: SSO_GENERIC_CLIENT_ID
+        - name: SSO_GENERIC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: context-forge-oidc
+              key: SSO_GENERIC_CLIENT_SECRET
+        - name: SSO_GENERIC_AUTHORIZATION_URL
+          value: "http://auth.k8s.local/application/o/authorize/"
+        - name: SSO_GENERIC_TOKEN_URL
+          value: "http://auth.k8s.local/application/o/token/"
+        - name: SSO_GENERIC_USERINFO_URL
+          value: "http://auth.k8s.local/application/o/userinfo/"
+        - name: SSO_GENERIC_ISSUER
+          value: "http://auth.k8s.local/application/o/context-forge/"
+        - name: SSO_GENERIC_JWKS_URI
+          value: "http://auth.k8s.local/application/o/context-forge/jwks/"
+        - name: SSO_GENERIC_SCOPE
+          value: "openid profile email"
+        - name: SSO_GENERIC_GROUPS_CLAIM
+          value: "groups"
+        - name: SSO_GENERIC_ADMIN_GROUPS
+          value: '["homelab-admins", "authentik Admins"]'
+        - name: SSO_GENERIC_ROLE_MAPPINGS
+          value: '{"homelab-admins": "platform_admin", "authentik Admins": "platform_admin", "mcp-operators": "developer", "mcp-readonly": "platform_viewer"}'
+        - name: SSO_GENERIC_DEFAULT_ROLE
+          value: "platform_viewer"
+        - name: SSO_GENERIC_SYNC_ROLES_ON_LOGIN
+          value: "true"
+        # Per-user OAuth token storage & RFC 8693 token delegation
+        - name: OAUTH_TOKEN_BACKEND
+          value: "database"
+        - name: OAUTH_TOKEN_RETRIEVAL_ENABLED
+          value: "true"
+        - name: OAUTH_DISCOVERY_ENABLED
+          value: "true"
         - name: BASIC_AUTH_USER
           value: "admin"
         - name: BASIC_AUTH_PASSWORD
@@ -288,6 +351,14 @@ spec:
               number: 4444
       - path: /health
         pathType: Exact
+        backend:
+          service:
+            name: context-forge
+            port:
+              number: 4444
+      # Gateway-managed per-user OAuth callbacks (/auth/sso/* stays on context-forge-web-ui BFF)
+      - path: /oauth
+        pathType: Prefix
         backend:
           service:
             name: context-forge

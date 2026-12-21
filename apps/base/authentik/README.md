@@ -42,7 +42,9 @@ Authentik is a self-hosted identity provider (IdP) that provides SSO and forward
 
 ## Protected Services
 
-- Configured via ingress forward-auth annotations on any services opting into Authentik SSO.
+- **Bifrost AI Gateway Admin UI (`https://bifrost.k8s.local`):** ForwardAuth proxy provider (`Bifrost Admin UI`) on the Embedded Outpost.
+- **IBM Context Forge (`http://mcp.k8s.local`):** OIDC Provider `IBM Context Forge` (`client_id: context-forge`, RS256, `email_verified: True`, groups `homelab-admins` / `mcp-operators` / `mcp-readonly`) + RFC 8693 token exchange (`grant_type: urn:ietf:params:oauth:grant-type:token-exchange`, ownerless Actor `context-forge-gateway`) targeting `IBM Context Forge MCP Downstream` (`client_id: context-forge-mcp-downstream`).
+- **OpenWebUI (`http://openwebui.k8s.local`):** OIDC Provider `OpenWebUI` (`client_id: openwebui`), federated on `IBM Context Forge.jwt_federation_providers` for downstream OAuth identity alignment.
 
 ## Troubleshooting
 

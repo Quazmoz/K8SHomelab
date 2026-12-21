@@ -99,14 +99,15 @@ All API-key LLM inference is routed through **Bifrost OSS** (`apps/base/bifrost/
 - Internal OpenAI-compatible URL: `http://bifrost.apps.svc.cluster.local:8080/v1` (mandatory Virtual Keys enforced on all inference requests)
 - Admin UI: `https://bifrost.k8s.local` (Authentik ForwardAuth + SOPS-encrypted `bifrost-admin-credentials` bootstrap)
 - Shared PostgreSQL database: `bifrost` on `postgres-service:5432`
-- Consumer Virtual Keys (`bifrost-consumer-keys`): `VK_OPENWEBUI`, `VK_N8N`, `VK_PAPERCLIP` (Paperclip keeps global `OPENAI_*` unset so `codex_local` OAuth agents stay untouched)
+- Consumer Virtual Keys (`bifrost-consumer-keys`): `VK_OPENWEBUI` (\$20/mo, Free→Paid Gemini failover), `VK_N8N` (\$10/mo, Gemini Free-tier only + n8n `openAiApi` credential `Bifrost AI Gateway (vk-n8n)`), `VK_PAPERCLIP` (\$25/mo, Free→Paid Gemini failover + declarative `paperclip-opencode-config` ConfigMap; global `OPENAI_*` stays unset so `codex_local`/`claude_local` OAuth agents remain untouched)
+- Gemini Failover: `Free tier` (`weight: 1`) → `Paid Tier` (`weight: 0`, `ref: env.GEMINI_API_KEY`) with `network_config.max_retries: 2`
 
 ## MCP Integration
 
-All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`):
-- Cluster URL: `http://context-forge.apps.svc.cluster.local:4444`
-- Admin UI: `http://mcp.k8s.local`
-- Backends (native Streamable HTTP): Azure, ClickUp, GroupMe (`X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only), Postgres (`bytebase/dbhub:2.3.0` read-only multi-DB), and n8n (native `/mcp-server/http`)
+All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`, `ADR-0006`):
+- Cluster URL: `http://context-forge.apps.svc.cluster.local:4444` (`AUTH_REQUIRED=true`, `MCP_REQUIRE_AUTH=true`)
+- Admin UI: `http://mcp.k8s.local` (Authentik 2026.8.3 OIDC SSO via `/auth/sso`, SOPS-encrypted `context-forge-oidc`, `SSO_API_TOKEN_AUTH_ENABLED=true` with `api_audience=context-forge`, group-to-team RBAC mapping for `homelab-admins` / `mcp-operators` / `mcp-readonly`, per-user OAuth DB token storage + RFC 8693 `actor_token` delegation via `context-forge-gateway` Actor)
+- Backends (native Streamable HTTP): Azure, ClickUp (`mcp-operators` team), GroupMe (`public` with `X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only, `homelab-admins` team), Postgres (`bytebase/dbhub:2.3.0` read-only multi-DB, `homelab-admins` team), and n8n (native `/mcp-server/http`, `homelab-admins` team)
 - OpenWebUI connects exclusively to Context Forge Virtual Servers (`/servers/<id>/mcp`)
 
 ## Important Configuration Details

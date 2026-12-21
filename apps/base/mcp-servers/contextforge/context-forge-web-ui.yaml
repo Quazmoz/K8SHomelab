@@ -20,6 +20,12 @@ spec:
         app: context-forge-web-ui
     spec:
       automountServiceAccountToken: false
+      # Resolve LAN IdP hostname via ingress-nginx ClusterIP so OIDC discovery, token
+      # exchange, and JWKS verification share the canonical http://auth.k8s.local issuer.
+      hostAliases:
+        - ip: "10.101.2.148"
+          hostnames:
+            - "auth.k8s.local"
       nodeSelector:
         kubernetes.io/hostname: orangepi6plus
       tolerations:
@@ -60,6 +66,26 @@ spec:
               value: "true"
             - name: PUBLIC_ORIGIN
               value: "http://mcp.k8s.local"
+            # Authentik 2026.8.3 OIDC SSO via BFF PKCE flow (authentik Ingress aliases
+            # /realms/context-forge/.well-known/openid-configuration -> /application/o/context-forge/...)
+            - name: SSO_ENABLED
+              value: "true"
+            - name: SSO_KEYCLOAK_BASE_URL
+              value: "http://auth.k8s.local"
+            - name: SSO_KEYCLOAK_REALM
+              value: "context-forge"
+            - name: SSO_KEYCLOAK_SCOPES
+              value: "openid profile email"
+            - name: SSO_KEYCLOAK_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: context-forge-oidc
+                  key: SSO_GENERIC_CLIENT_ID
+            - name: SSO_KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: context-forge-oidc
+                  key: SSO_GENERIC_CLIENT_SECRET
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
