@@ -1,4 +1,6 @@
 local.txt
+.DS_Store
+**/.DS_Store
 
 # Debug/env dump files — may contain secrets from kubectl exec
 openclaw_env.txt

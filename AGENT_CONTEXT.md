@@ -27,7 +27,16 @@ NETWORKING:
 | `apps/base/kustomization.yaml` | Main app resource list |
 | `apps/base/local-storage/storage.yaml` | PersistentVolume definitions |
 | `clusters/my-homelab/` | Flux kustomization definitions |
+| `docs/adr/` | Architecture Decision Records (`Accepted` baselines & `Proposed` designs) |
 | `docs/` | Documentation |
+
+## Architecture Decision Records (ADRs) — Agent Rules
+
+All AI coding agents modifying or proposing changes to this repository MUST follow these rules:
+
+1. **Read relevant ADRs first:** Check `docs/adr/README.md` and read any relevant ADRs in `docs/adr/` before proposing architectural changes, new workloads, or manifest modifications.
+2. **Flag conflicts explicitly:** If a requested change conflicts with an `Accepted` ADR, call out the conflict and trade-offs explicitly to the user rather than silently working around the decision. Do not supersede or bypass an `Accepted` ADR without explicit approval.
+3. **Draft a `Proposed` ADR for new boundaries:** Whenever introducing a new platform component, ingress/egress path, identity flow, storage pattern, or security boundary, draft a new `Proposed` ADR using `docs/adr/0000-template.md` and register it in `docs/adr/README.md` before or alongside implementing manifests.
 
 ## GitOps Workflow
 
@@ -83,6 +92,14 @@ flux reconcile kustomization apps --with-source
 | Paperclip | orangepi6plus | Needs local storage on the Pi |
 
 > **Retired Oracle Cloud VMs**: `oracle-wireguard` and `oracle-groupmebot` are **no longer part of the cluster** — all active nodes are local (`orangepi6plus` and `quinn-hpprobook430g6`). Legacy `NotIn` hostname affinities for those retired nodes still exist in a few manifests (e.g., `metrics-server`, `metallb-system`, `changedetection`) as harmless leftovers.
+
+## LLM Inference Plane (Bifrost OSS)
+
+All API-key LLM inference is routed through **Bifrost OSS** (`apps/base/bifrost/`, `ADR-0004`), strictly separated from IBM Context Forge (Bifrost MCP gateway stays off):
+- Internal OpenAI-compatible URL: `http://bifrost.apps.svc.cluster.local:8080/v1` (mandatory Virtual Keys enforced on all inference requests)
+- Admin UI: `https://bifrost.k8s.local` (Authentik ForwardAuth + SOPS-encrypted `bifrost-admin-credentials` bootstrap)
+- Shared PostgreSQL database: `bifrost` on `postgres-service:5432`
+- Consumer Virtual Keys (`bifrost-consumer-keys`): `VK_OPENWEBUI`, `VK_N8N`, `VK_PAPERCLIP` (Paperclip keeps global `OPENAI_*` unset so `codex_local` OAuth agents stay untouched)
 
 ## MCP Integration
 
