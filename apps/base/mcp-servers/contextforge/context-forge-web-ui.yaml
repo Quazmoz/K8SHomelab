@@ -1,6 +1,6 @@
-# IBM ContextForge Web UI (v0.4.0 — React SPA + Fastify BFF)
+# IBM ContextForge Web UI (v0.5.0 — React SPA + Fastify BFF)
 # Replaces the deprecated built-in Admin UI (EOS 2027-01-27).
-# Docs: https://github.com/contextforge-org/contextforge-web-ui
+# Docs: https://github.com/IBM/contextforge-web-ui
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -37,7 +37,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: context-forge-web-ui
-          image: ghcr.io/contextforge-org/contextforge-web-ui:0.4.0@sha256:7bd4a10a4723f19a20887d2c850286985c5d2057b63b11814236f161af4ca7d4
+          image: ghcr.io/ibm/contextforge-web-ui:0.5.0@sha256:8d293c10689465196dfb2f4a8dc23fe78641e03a2d95a78ab256b1ebcfedea32
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -66,7 +66,7 @@ spec:
               value: "true"
             - name: PUBLIC_ORIGIN
               value: "http://mcp.k8s.local"
-            # Authentik 2026.8.3 OIDC SSO via BFF PKCE flow (authentik Ingress aliases
+            # Authentik 2026.11.1 OIDC SSO via BFF PKCE flow (authentik Ingress aliases
             # /realms/context-forge/.well-known/openid-configuration -> /application/o/context-forge/...)
             - name: SSO_ENABLED
               value: "true"
