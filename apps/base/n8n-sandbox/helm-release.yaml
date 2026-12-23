@@ -36,7 +36,7 @@ spec:
 
     api:
       image:
-        tag: "1.4.0"
+        tag: "1.6.0"
       config:
         idleStopAfter: 15m
         idleDeleteAfter: 1h
@@ -58,9 +58,9 @@ spec:
       isolation: sysbox
       replicaCount: 1
       image:
-        tag: "1.4.0"
+        tag: "1.6.0"
       sandboxImage:
-        tag: "1.4.0"
+        tag: "1.6.0"
       dockerDataRoot:
         persistence:
           enabled: true

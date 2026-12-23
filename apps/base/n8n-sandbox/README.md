@@ -9,8 +9,8 @@ http://n8n-sandbox-api.apps.svc.cluster.local:8080
 The service has no Ingress or LoadBalancer. A NetworkPolicy allows API traffic
 from the n8n pod and runner traffic from the sandbox API only.
 
-The deployment uses the official `n8n-sandbox-service` Helm chart 0.4.0,
-pinned by OCI digest, with the chart's supported 1.1.0 API, runner, and sandbox
+The deployment uses the official `n8n-sandbox-service` Helm chart 0.9.0,
+pinned by OCI digest, with the chart's supported 1.6.0 API, runner, and sandbox
 image set.
 
 ## Runtime and storage
@@ -18,7 +18,9 @@ image set.
 - The runner is scheduled only on `quinn-hpprobook430g6`.
 - Sysbox provides the nested-container isolation through `sysbox-runc`.
 - The API uses a 1 GiB local PV for routing state.
-- The runner's complete Docker data root is bounded by a 16 GiB local PV.
+- The runner's complete Docker data root is bounded by a 16 GiB local PV. Chart
+  0.9.5 and later reject this with Sysbox (bounded `emptyDir` only), so going
+  past 0.9.0 means replacing the runner StatefulSet.
 - Each generated sandbox is limited to 512 MiB RAM, one CPU, and 256 PIDs. At
   most four sandboxes may run concurrently. Per-sandbox XFS disk quotas are
   disabled because they are incompatible with Kubernetes user namespaces.
