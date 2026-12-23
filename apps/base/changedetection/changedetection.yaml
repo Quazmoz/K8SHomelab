@@ -63,9 +63,9 @@ spec:
                 - oracle-groupmebot
       containers:
       - name: changedetection
-        # 0.71.4 multi-arch index verified on Docker Hub 2026-12-18.
+        # 0.71.5 multi-arch index verified on Docker Hub 2026-12-23.
         # HTTP fetcher only; do not point watches at Playwright/Selenium/Browserless.
-        image: docker.io/dgtlmoon/changedetection.io:0.71.4@sha256:444db9ddda32fbec09b1026d3f9664367209fa1376b7e4f6cb11660fff45eb05
+        image: docker.io/dgtlmoon/changedetection.io:0.71.5@sha256:ec6510a6f983c9e472f88ab063c2b74b50d498b39ca57d0a1dd9c6051222b9be
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
