@@ -23,7 +23,7 @@ description: "Work with MCP (Model Context Protocol) servers in the K8S homelab.
 └──────────────────────────────────┬──────────────────────────────────────┘
                                    │ Streamable HTTP (/servers/<id>/mcp)
 ┌──────────────────────────────────▼──────────────────────────────────────┐
-│                     IBM Context Forge (v1.1.3)                          │
+│                     IBM Context Forge (v1.1.4)                          │
 │              http://context-forge.apps.svc.cluster.local:4444           │
 │                       Web UI: http://mcp.k8s.local                      │
 └───┬──────────┬──────────┬──────────┬──────────────┬──────────────┬──────┘
@@ -40,8 +40,8 @@ description: "Work with MCP (Model Context Protocol) servers in the K8S homelab.
 | Feature | IBM Context Forge |
 |---------|-------------------|
 | Purpose | Central MCP gateway with virtual servers, SSRF allowlist, and per-user header passthrough |
-| Gateway Image | `ghcr.io/ibm/mcp-context-forge:v1.1.3` (digest-pinned) |
-| Web UI Image | `ghcr.io/contextforge-org/contextforge-web-ui:0.4.0` (digest-pinned) |
+| Gateway Image | `ghcr.io/ibm/mcp-context-forge:v1.1.4` (digest-pinned) |
+| Web UI Image | `ghcr.io/ibm/contextforge-web-ui:0.5.0` (digest-pinned) |
 | Ports | `4444` (gateway API/MCP), `3000` (Web UI BFF) |
 | URL | `http://mcp.k8s.local` |
 | Nodes | `quinn-hpprobook430g6` (gateway), `orangepi6plus` (Web UI, Kubernetes MCP, Postgres MCP) |

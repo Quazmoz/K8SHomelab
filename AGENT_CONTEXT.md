@@ -104,10 +104,10 @@ All API-key LLM inference is routed through **Bifrost OSS** (`apps/base/bifrost/
 
 ## MCP Integration
 
-All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.3`, `ADR-0006`):
+All MCP tools are routed exclusively through **IBM Context Forge** (`v1.1.4`, `ADR-0006`):
 - Cluster URL: `http://context-forge.apps.svc.cluster.local:4444` (`AUTH_REQUIRED=true`, `MCP_REQUIRE_AUTH=true`)
-- Admin UI: `http://mcp.k8s.local` (Authentik 2026.8.3 OIDC SSO via `/auth/sso`, SOPS-encrypted `context-forge-oidc`, `SSO_API_TOKEN_AUTH_ENABLED=true` with `api_audience=context-forge`, group-to-team RBAC mapping for `homelab-admins` / `mcp-operators` / `mcp-readonly`, per-user OAuth DB token storage + RFC 8693 `actor_token` delegation via `context-forge-gateway` Actor)
-- Backends (native Streamable HTTP): Azure, ClickUp (`mcp-operators` team), GroupMe (`public` with `X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only, `homelab-admins` team), Postgres (`bytebase/dbhub:2.3.0` read-only multi-DB, `homelab-admins` team), and n8n (native `/mcp-server/http`, `homelab-admins` team)
+- Admin UI: `http://mcp.k8s.local` (Authentik 2026.11.1 OIDC SSO via `/auth/sso`, SOPS-encrypted `context-forge-oidc`, `SSO_API_TOKEN_AUTH_ENABLED=true` with `api_audience=context-forge`, group-to-team RBAC mapping for `homelab-admins` / `mcp-operators` / `mcp-readonly`, per-user OAuth DB token storage + RFC 8693 `actor_token` delegation via `context-forge-gateway` Actor)
+- Backends (native Streamable HTTP): Azure, ClickUp (`mcp-operators` team), GroupMe (`public` with `X-Upstream-Authorization` passthrough), Kubernetes (`v0.2.0` read-only, `homelab-admins` team), Postgres (`bytebase/dbhub:2.4.0` read-only multi-DB, `homelab-admins` team), and n8n (native `/mcp-server/http`, `homelab-admins` team)
 - OpenWebUI connects exclusively to Context Forge Virtual Servers (`/servers/<id>/mcp`)
 
 ## Important Configuration Details
