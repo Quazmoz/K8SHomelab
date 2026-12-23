@@ -23,7 +23,7 @@ Grafana provides dashboards and visualization for metrics (Prometheus), logs (Lo
 
 | Setting | Value |
 |---------|-------|
-| **Chart** | `grafana` v10.5.5 from `grafana` |
+| **Chart** | `grafana` v15.5.3 from `grafana-community` |
 | **Storage** | 25Gi PVC (`local-storage`) |
 | **Node** | `quinn-hpprobook430g6` |
 | **Resources** | Requests: 128Mi/50m, Limits: 2Gi/2000m |
@@ -60,3 +60,4 @@ flux reconcile helmrelease grafana -n apps --with-source
 2026-10-21 maintenance: the application image is pinned to `13.2.4`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
 2026-12-20 maintenance: updated the `MCP Tools` and `MCP Security Audit` dashboards (`dashboards/mcp-tools.yaml`, `dashboards/mcp-security-audit.yaml`) to monitor IBM Context Forge, Context Forge Web UI, and the active Streamable HTTP MCP backends exclusively.
 2026-12-21 maintenance: overhauled the `Storage Overview` dashboard (`dashboards/storage.yaml`) with `Node`/`Namespace` filters, accurate `sum()` PVC/PV phase stats, clean PromQL-aggregated PV/PVC/node-disk tables without scrape-label clutter, whole-device I/O throughput & IOPS, and Growth OS dedicated PVC usage.
+2026-12-23 maintenance: moved from the deprecated `grafana.github.io` chart (10.5.15) to `grafana-community` 15.5.3. The image tag override is gone, so the chart version now sets the Grafana version (13.4.1). The container uses the distroless image with a read-only root filesystem: there is no shell to `kubectl exec` into. A database copy from before the move is in `/root/homelab-upgrade-20261223/` on the worker.

@@ -9,7 +9,8 @@ Defines Flux CD `HelmRepository` resources used by other deployments in the clus
 | Name | URL | Used By |
 |------|-----|---------|
 | `prometheus-community` | `https://prometheus-community.github.io/helm-charts` | Prometheus |
-| `grafana` | `https://grafana.github.io/helm-charts` | Grafana, Loki, Alloy |
+| `grafana` | `https://grafana.github.io/helm-charts` | Alloy |
+| `grafana-community` | `https://grafana-community.github.io/helm-charts` | Grafana |
 | `mojo2600-pihole` | `https://mojo2600.github.io/pihole-kubernetes` | (legacy) |
 | `coder` | `https://helm.coder.com/v2` | Coder |
 | `awx-operator` | `https://ansible-community.github.io/awx-operator-helm` | Ansible AWX |

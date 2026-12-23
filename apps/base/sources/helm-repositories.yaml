@@ -18,6 +18,16 @@ spec:
   interval: 24h
   url: https://grafana.github.io/helm-charts
 ---
+# The Grafana chart moved here; the old repo still serves Alloy.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: grafana-community
+  namespace: flux-system
+spec:
+  interval: 24h
+  url: https://grafana-community.github.io/helm-charts
+---
 # Pi-hole Helm repository (mojo2600 community chart)
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
