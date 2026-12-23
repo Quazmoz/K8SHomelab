@@ -3,7 +3,7 @@ title: "Hold the n8n sandbox at its last chart with a persistent Docker root, an
 author: Quinn
 date: 2026-12-23
 branch: main
-cost: { minutes: 66, tokens: 503096 }
+cost: { minutes: 101, tokens: 756872 }
 id: l-8da792c1
 scope: repo
 status: active
@@ -33,6 +33,12 @@ For the 1.37.3 to 1.37.4 patch the HP worker was cordoned, not drained. It is th
 Order used: Flux, then Calico, then the control plane, then the worker, with every image cached on the nodes first.
 Grafana moved to the grafana-community chart and the image tag override was removed. The override existed only because the old chart was frozen; the new one tracks Grafana releases, so one version bump covers both. The old grafana Helm repository stays because Alloy still comes from it.
 Verify Grafana dashboards by reading the `resource` table (rows where resource = 'dashboards') in grafana.db. Data sources and users are still read from `data_source` and `user`.
+- The n8n sandbox moved past the earlier hold at chart 0.9.0 to chart 0.19.11 / service 1.20.0. The runner's Docker root is now a 16 GiB emptyDir, the only kind the chart supports with Sysbox. The old volume held only image layers, so nothing was migrated.
+- The image tag overrides were removed. All images are only supported together, and the pinned chart sets them, so one digest change upgrades everything.
+- 1.20.0 was chosen over 1.19.0 because its preinstalled workflow SDK is closest to the one n8n 3.7.4 pins. n8n gives its first npm install 120 seconds: it took 98 seconds on 1.6.0 and 54 on 1.20.0.
+- Before switching, a complete copy ran in its own namespace with its own certificates and a copy of the API database, and passed the same end-to-end test through n8n's bundled client.
+
+In the code: `apps/base/n8n-sandbox/helm-release.yaml`, `apps/base/sources/n8n-sandbox-oci.yaml`, `apps/base/n8n-sandbox/README.md`.
 
 ## Tried and ruled out
 - Going straight to sandbox chart 0.19.10 / service 1.19.0: charts 0.9.5 and later fail to render when Sysbox is combined with `runner.dockerDataRoot.persistence.enabled`. Moving past 0.9.0 means switching the runner to a bounded `emptyDir` and recreating its StatefulSet.
@@ -41,6 +47,7 @@ Verify Grafana dashboards by reading the `resource` table (rows where resource =
 Following the December minor-hop drain procedure for a patch release. It adds an outage and puts the Redis and Alertmanager emptyDir data at risk for no benefit.
 Treating the dashboard sidecar's 'Invalid username or password' reload error as a regression from the chart move. Loki shows the same 401 on 2026-12-20 and 2026-12-21 under the old chart. The admin login stored in the chart's secret no longer matches the one in Grafana.
 Counting rows in the legacy `dashboard` table. Grafana stopped updating it on 2026-08-24, so it still lists deleted dashboards and hides real changes.
+- Avoiding 1.19.x and later because of upstream issue 474 (inner Docker fails under Sysbox with "mkdir /var/run/docker: permission denied"). It did not occur with 1.20.0 on this node (Sysbox 0.7.1, kernel 7.0).
 
 ## Watch out
 - Authentik 2026.11 refuses to start without a Base URL. It was already set in the live system settings; check it again before restoring an older database.
@@ -60,3 +67,9 @@ In the code: `apps/base/grafana/helm-release.yaml` and `apps/base/sources/helm-r
 Grafana keeps a provisioned data source after it leaves the config. List it under deleteDatasources too. A plugin removed from the config also stays on the PVC and keeps loading until its folder is deleted.
 
 In the code: `apps/base/grafana/helm-release.yaml`.
+- volumeClaimTemplates is immutable: delete the runner StatefulSet right before pushing a storage change, or the Helm upgrade fails and rolls back. Downtime was about three and a half minutes.
+- Every new runner pod downloads the sandbox image again (about 380 MB, 3 minutes on a good day, much longer when the uplink is slow) and is unready until then. A container restart in the same pod keeps it.
+- Read the chart digest from the registry, not from parallel `helm pull` output, which interleaves.
+- n8n pins a newer SDK with each release. If sandbox setup starts timing out after an n8n upgrade, upgrade the sandbox too.
+
+In the code: `apps/base/n8n-sandbox/helm-release.yaml`, `apps/base/sources/n8n-sandbox-oci.yaml`.
