@@ -3,7 +3,7 @@ title: "Hold the n8n sandbox at its last chart with a persistent Docker root, an
 author: Quinn
 date: 2026-12-23
 branch: main
-cost: { minutes: 62, tokens: 477825 }
+cost: { minutes: 66, tokens: 503096 }
 id: l-8da792c1
 scope: repo
 status: active
@@ -32,6 +32,7 @@ For the 1.37.3 to 1.37.4 patch the HP worker was cordoned, not drained. It is th
 
 Order used: Flux, then Calico, then the control plane, then the worker, with every image cached on the nodes first.
 Grafana moved to the grafana-community chart and the image tag override was removed. The override existed only because the old chart was frozen; the new one tracks Grafana releases, so one version bump covers both. The old grafana Helm repository stays because Alloy still comes from it.
+Verify Grafana dashboards by reading the `resource` table (rows where resource = 'dashboards') in grafana.db. Data sources and users are still read from `data_source` and `user`.
 
 ## Tried and ruled out
 - Going straight to sandbox chart 0.19.10 / service 1.19.0: charts 0.9.5 and later fail to render when Sysbox is combined with `runner.dockerDataRoot.persistence.enabled`. Moving past 0.9.0 means switching the runner to a bounded `emptyDir` and recreating its StatefulSet.
@@ -39,6 +40,7 @@ Grafana moved to the grafana-community chart and the image tag override was remo
 - Rolling out first and relying on the readiness check: with the Recreate strategy the old gateway had already stopped, so MCP was down for about nine minutes while the new pod crash-looped on `cannot alter type of a column used by a view or rule`.
 Following the December minor-hop drain procedure for a patch release. It adds an outage and puts the Redis and Alertmanager emptyDir data at risk for no benefit.
 Treating the dashboard sidecar's 'Invalid username or password' reload error as a regression from the chart move. Loki shows the same 401 on 2026-12-20 and 2026-12-21 under the old chart. The admin login stored in the chart's secret no longer matches the one in Grafana.
+Counting rows in the legacy `dashboard` table. Grafana stopped updating it on 2026-08-24, so it still lists deleted dashboards and hides real changes.
 
 ## Watch out
 - Authentik 2026.11 refuses to start without a Base URL. It was already set in the live system settings; check it again before restoring an older database.
@@ -55,3 +57,6 @@ In the code: recovery files are in /var/backups/homelab-kubernetes-20261223 on e
 Dashboards still load, because the file provider rereads them every 30 seconds. The Grafana container is distroless, so kubectl exec has no shell; read the database from the worker's /mnt/k8s-data/grafana instead.
 
 In the code: `apps/base/grafana/helm-release.yaml` and `apps/base/sources/helm-repositories.yaml`.
+Grafana keeps a provisioned data source after it leaves the config. List it under deleteDatasources too. A plugin removed from the config also stays on the PVC and keeps loading until its folder is deleted.
+
+In the code: `apps/base/grafana/helm-release.yaml`.
