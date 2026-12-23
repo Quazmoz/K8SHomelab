@@ -3,7 +3,7 @@ title: "Hold the n8n sandbox at its last chart with a persistent Docker root, an
 author: Quinn
 date: 2026-12-23
 branch: main
-cost: { minutes: 61, tokens: 476664 }
+cost: { minutes: 62, tokens: 477825 }
 id: l-8da792c1
 scope: repo
 status: active
@@ -31,12 +31,14 @@ touches:
 For the 1.37.3 to 1.37.4 patch the HP worker was cordoned, not drained. It is the only schedulable worker, so a drain takes every app offline. A patch-level kubelet restart leaves running containers alone: pod UIDs and restart counts were identical before and after, and an ingress probe every second saw no failures. Keep the drain for minor-version hops, where Kubernetes requires it.
 
 Order used: Flux, then Calico, then the control plane, then the worker, with every image cached on the nodes first.
+Grafana moved to the grafana-community chart and the image tag override was removed. The override existed only because the old chart was frozen; the new one tracks Grafana releases, so one version bump covers both. The old grafana Helm repository stays because Alloy still comes from it.
 
 ## Tried and ruled out
 - Going straight to sandbox chart 0.19.10 / service 1.19.0: charts 0.9.5 and later fail to render when Sysbox is combined with `runner.dockerDataRoot.persistence.enabled`. Moving past 0.9.0 means switching the runner to a bounded `emptyDir` and recreating its StatefulSet.
 - Dropping the Authentik nonce patch with 2026.11.1: reading that release's `IDToken.to_access_token()` shows it still leaves `nonce` in access tokens, so the patch stays.
 - Rolling out first and relying on the readiness check: with the Recreate strategy the old gateway had already stopped, so MCP was down for about nine minutes while the new pod crash-looped on `cannot alter type of a column used by a view or rule`.
 Following the December minor-hop drain procedure for a patch release. It adds an outage and puts the Redis and Alertmanager emptyDir data at risk for no benefit.
+Treating the dashboard sidecar's 'Invalid username or password' reload error as a regression from the chart move. Loki shows the same 401 on 2026-12-20 and 2026-12-21 under the old chart. The admin login stored in the chart's secret no longer matches the one in Grafana.
 
 ## Watch out
 - Authentik 2026.11 refuses to start without a Base URL. It was already set in the live system settings; check it again before restoring an older database.
@@ -50,3 +52,6 @@ Following the December minor-hop drain procedure for a patch release. It adds an
 - groupme.k8s.local times out by design: its network policy admits only Context Forge, Open WebUI and n8n, not the ingress.
 
 In the code: recovery files are in /var/backups/homelab-kubernetes-20261223 on each node (etcd snapshot, /etc/kubernetes, Calico v3.33.0 specs). FelixConfiguration/default iptablesMarkMask survived the Calico manifests unchanged.
+Dashboards still load, because the file provider rereads them every 30 seconds. The Grafana container is distroless, so kubectl exec has no shell; read the database from the worker's /mnt/k8s-data/grafana instead.
+
+In the code: `apps/base/grafana/helm-release.yaml` and `apps/base/sources/helm-repositories.yaml`.
