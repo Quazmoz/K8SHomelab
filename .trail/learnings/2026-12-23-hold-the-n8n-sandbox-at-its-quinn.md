@@ -3,7 +3,7 @@ title: "Hold the n8n sandbox at its last chart with a persistent Docker root, an
 author: Quinn
 date: 2026-12-23
 branch: main
-cost: { minutes: 36, tokens: 351266 }
+cost: { minutes: 61, tokens: 476664 }
 id: l-8da792c1
 scope: repo
 status: active
@@ -28,11 +28,15 @@ touches:
 - In the code: `apps/base/sources/n8n-sandbox-oci.yaml`, `apps/base/n8n-sandbox/helm-release.yaml`, `apps/base/mcp-servers/contextforge/context-forge.yaml`, `apps/base/n8n/n8n-deployment.yaml`; the gateway setting is live data in `context_forge.gateways.passthrough_headers`, not in Git.
 - When a mirror view blocks a column change, apply the migration's own change, drop the affected views and recreate them from a saved dump in one transaction, then restart the app. The Context Forge 1.1.4 migration skips columns that are already the new size, so it then ran cleanly and the views came back identical.
 - In the code: database `context_forge`, views `mercor.tools` and `mercor.a2a_agents`, columns `tools.url` and `a2a_agents.endpoint_url` widened to `varchar(2048)`, migration `c3d4e5f6a7b8`.
+For the 1.37.3 to 1.37.4 patch the HP worker was cordoned, not drained. It is the only schedulable worker, so a drain takes every app offline. A patch-level kubelet restart leaves running containers alone: pod UIDs and restart counts were identical before and after, and an ingress probe every second saw no failures. Keep the drain for minor-version hops, where Kubernetes requires it.
+
+Order used: Flux, then Calico, then the control plane, then the worker, with every image cached on the nodes first.
 
 ## Tried and ruled out
 - Going straight to sandbox chart 0.19.10 / service 1.19.0: charts 0.9.5 and later fail to render when Sysbox is combined with `runner.dockerDataRoot.persistence.enabled`. Moving past 0.9.0 means switching the runner to a bounded `emptyDir` and recreating its StatefulSet.
 - Dropping the Authentik nonce patch with 2026.11.1: reading that release's `IDToken.to_access_token()` shows it still leaves `nonce` in access tokens, so the patch stays.
 - Rolling out first and relying on the readiness check: with the Recreate strategy the old gateway had already stopped, so MCP was down for about nine minutes while the new pod crash-looped on `cannot alter type of a column used by a view or rule`.
+Following the December minor-hop drain procedure for a patch release. It adds an outage and puts the Redis and Alertmanager emptyDir data at risk for no benefit.
 
 ## Watch out
 - Authentik 2026.11 refuses to start without a Base URL. It was already set in the live system settings; check it again before restoring an older database.
@@ -41,3 +45,8 @@ touches:
 - `trail check` flags these files on word matches alone; read each hit before treating it as a real conflict.
 - `context_forge` has 51 `mercor` views and `openwebui_db` has 38. Before upgrading either app, compare the new migrations with the columns those views use.
 - The migration is transactional, so a failed attempt left the old schema and data intact.
+- kubeadm upgrade apply renews all leaf certificates by default and restarts etcd even when the etcd version is unchanged. Take the etcd snapshot first regardless.
+- The Calico operator crash-loops for a minute or two while the API server restarts and recovers by itself. Check its restart count is stable before treating it as a fault.
+- groupme.k8s.local times out by design: its network policy admits only Context Forge, Open WebUI and n8n, not the ingress.
+
+In the code: recovery files are in /var/backups/homelab-kubernetes-20261223 on each node (etcd snapshot, /etc/kubernetes, Calico v3.33.0 specs). FelixConfiguration/default iptablesMarkMask survived the Calico manifests unchanged.
