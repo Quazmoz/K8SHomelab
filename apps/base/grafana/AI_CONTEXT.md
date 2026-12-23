@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Central dashboarding and visualization platform. Consumes metrics from Prometheus, logs from Loki, and application data from PostgreSQL and MongoDB.
+Central dashboarding and visualization platform. Consumes metrics from Prometheus, logs from Loki, and application data from PostgreSQL.
 
 ## Architecture
 
@@ -29,13 +29,12 @@ Central dashboarding and visualization platform. Consumes metrics from Prometheu
 ## Key Configuration
 
 - Sidecar enabled for dashboard auto-discovery (label `grafana_dashboard: "1"`)
-- MongoDB plugin (`grafana-mongodb-datasource`) installed via Helm values
-- Five datasources configured inline in helm-release.yaml
+- Four datasources configured inline in helm-release.yaml
 - PVC is pre-created, not Helm-managed
 
 ## Dependencies
 
-- **Depends on:** Prometheus (datasource), Loki (datasource), PostgreSQL (datasources: grafana_db, openwebui_db), MongoDB (datasource: librechat), Sources (HelmRepository), local-storage (PV)
+- **Depends on:** Prometheus (datasource), Loki (datasource), PostgreSQL (datasources: grafana_db, openwebui_db), Sources (HelmRepository), local-storage (PV)
 - **Depended on by:** Nothing directly (end-user UI)
 
 ## Modification Notes
@@ -43,9 +42,9 @@ Central dashboarding and visualization platform. Consumes metrics from Prometheu
 - Datasources are defined in `helm-release.yaml` under `datasources`
 - To add a dashboard: create a ConfigMap with `grafana_dashboard: "1"` label, or add JSON to `dashboards/`
 - Database credentials are embedded in Helm values — if DB passwords change, update here
-- The `grafana-mongodb-datasource` plugin requires the `grafana` Helm chart's `plugins` field
 
 2026-10-21 maintenance: the application image is pinned to `13.2.4`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
 2026-12-20 maintenance: migrated `dashboards/mcp-tools.yaml` and `dashboards/mcp-security-audit.yaml` exclusively to IBM Context Forge (`context-forge`, `context-forge-web-ui`, and active Streamable HTTP MCP backends) after complete removal of MCPO.
 2026-12-21 maintenance: rebuilt `dashboards/storage.yaml` (`uid: storage`) with `Node`/`Namespace` variables, fixed `sum()` PVC phase counts (resolving false Pending PVC counts), PromQL-aggregated PV/PVC/physical-disk tables (removing Helm/Flux scrape-label noise), whole-device disk throughput/IOPS, and Growth OS dedicated PVC usage.
 2026-12-23 maintenance: moved from the deprecated `grafana.github.io` chart (10.5.15) to `grafana-community` 15.5.3. The image tag override is gone, so the chart version now sets the Grafana version (13.4.1). The container uses the distroless image with a read-only root filesystem: there is no shell to `kubectl exec` into. A database copy from before the move is in `/root/homelab-upgrade-20261223/` on the worker.
+2026-12-23 maintenance: removed the MongoDB data source, `grafana-mongodb-datasource` plugin (including its folder on the PVC) and dashboard. The plugin needs an Enterprise license and MongoDB itself is disabled. To remove any other provisioned data source, also list it under `deleteDatasources` in `helm-release.yaml`; Grafana keeps it otherwise.

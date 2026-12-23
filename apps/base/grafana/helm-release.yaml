@@ -30,6 +30,10 @@ spec:
     datasources:
       datasources.yaml:
         apiVersion: 1
+        # Dropping a data source below does not remove it from Grafana; list it here.
+        deleteDatasources:
+        - name: MongoDB
+          orgId: 1
         datasources:
         - name: Prometheus
           type: prometheus
@@ -68,13 +72,6 @@ spec:
             sslmode: "disable"
             maxOpenConns: 5
             maxIdleConns: 2
-        # MongoDB for LibreChat data
-        - name: MongoDB
-          type: grafana-mongodb-datasource
-          uid: mongodb
-          url: mongodb://mongodb.apps.svc.cluster.local:27017
-          jsonData:
-            database: librechat
 
     # --- Persistence ---
     persistence:
@@ -83,10 +80,6 @@ spec:
       storageClassName: "local-storage"
       size: 25Gi
       existingClaim: "grafana"
-
-    # --- Plugins ---
-    plugins:
-      - grafana-mongodb-datasource
 
     # --- Resources (best-effort) ---
     resources:

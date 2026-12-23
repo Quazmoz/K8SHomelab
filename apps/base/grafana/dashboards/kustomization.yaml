@@ -9,7 +9,6 @@ resources:
   - loki-logs.yaml
   # Databases
   - postgresql.yaml
-  - mongodb.yaml
   - redis.yaml
   # Applications
   - openwebui.yaml         # NEW: Consolidated from operations+audit+analytics
