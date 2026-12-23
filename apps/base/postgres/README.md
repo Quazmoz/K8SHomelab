@@ -19,7 +19,6 @@ PostgreSQL is the primary relational database for the cluster. Multiple services
 | `openwebui_db` | OpenWebUI |
 | `freshrss` | FreshRSS |
 | `coder` | Coder |
-| `langfuse` | Langfuse (legacy) |
 | `azure_mcp_go` | Azure MCP Server |
 | `context_forge` | Context Forge |
 | `groupme_tokens` | GroupMe MCP |
@@ -79,3 +78,4 @@ PostgreSQL 18 no longer exposes checkpoint counters like `checkpoints_timed` in 
 Use `prometheuscommunity/postgres-exporter:v0.19.1` or another release that includes the PostgreSQL 17+ stats-view update, and keep the exporter probes on `/metrics` rather than `/healthz`.
 
 2026-10-21 maintenance: pin the server and backup client to PostgreSQL 18.6. The fresh 391 MiB full SQL archive restored all 14 databases into a network-isolated 18.6 instance before production rollout; the checksum and restore receipt stay under `/mnt/backup/postgres/` on the Orange Pi SSD. This is an in-place minor update preserving the existing PGDATA and PVC, not a major-version migration.
+2026-12-23 maintenance: dropped the empty, unused `langfuse` database and removed it from the init script.

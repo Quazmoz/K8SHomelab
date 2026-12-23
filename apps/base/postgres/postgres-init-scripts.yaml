@@ -18,7 +18,6 @@ data:
     CREATE DATABASE openwebui_db;
     CREATE DATABASE freshrss;
     CREATE DATABASE coder;
-    CREATE DATABASE langfuse;
     CREATE DATABASE azure_mcp_go;
     CREATE DATABASE context_forge;
     CREATE DATABASE groupme_tokens;

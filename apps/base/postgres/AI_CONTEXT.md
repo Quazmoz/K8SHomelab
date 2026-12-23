@@ -52,3 +52,4 @@ Primary relational database. Shared single-instance PostgreSQL serving multiple 
 - This is a **critical service** — most of the cluster depends on it
 
 2026-10-21 maintenance: pin the server and backup client to PostgreSQL 18.6. The fresh 391 MiB full SQL archive restored all 14 databases into a network-isolated 18.6 instance before production rollout; the checksum and restore receipt stay under `/mnt/backup/postgres/` on the Orange Pi SSD. This is an in-place minor update preserving the existing PGDATA and PVC, not a major-version migration.
+2026-12-23 maintenance: dropped the empty, unused `langfuse` database and removed it from the init script.
