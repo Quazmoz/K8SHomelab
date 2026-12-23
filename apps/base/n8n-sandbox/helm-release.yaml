@@ -35,8 +35,6 @@ spec:
                 app: n8n
 
     api:
-      image:
-        tag: "1.6.0"
       config:
         idleStopAfter: 15m
         idleDeleteAfter: 1h
@@ -57,17 +55,11 @@ spec:
     runner:
       isolation: sysbox
       replicaCount: 1
-      image:
-        tag: "1.6.0"
-      sandboxImage:
-        tag: "1.6.0"
       dockerDataRoot:
-        persistence:
-          enabled: true
-          size: 16Gi
-          storageClass: local-storage
-          accessModes:
-            - ReadWriteOnce
+        # Sysbox only supports a bounded emptyDir here. A new runner pod
+        # downloads the sandbox image (about 380 MB) before it is ready.
+        emptyDir:
+          sizeLimit: 16Gi
       sysbox:
         runtime:
           runtimeClassName: sysbox-runc
@@ -87,7 +79,7 @@ spec:
         defaultCpuPercent: "100"
         defaultPidsMax: "256"
         # Per-sandbox XFS quotas are incompatible with hostUsers: false. The
-        # persistent volume bounds the runner's complete Docker data root.
+        # emptyDir sizeLimit bounds the runner's complete Docker data root.
         defaultDiskQuotaMb: "0"
         dockerStorageDriver: overlay2
       resources:
