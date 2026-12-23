@@ -9,7 +9,7 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 ## Architecture
 
 - **Type:** Two Deployments (server + worker)
-- **Image:** `ghcr.io/goauthentik/server:2026.8.3`
+- **Image:** `ghcr.io/goauthentik/server:2026.11.1`
 - **Namespace:** `apps`
 - **Server Ports:** 9000 (HTTP), 9443 (HTTPS)
 - **Node:** `quinn-hpprobook430g6` (both)
@@ -47,5 +47,5 @@ Self-hosted identity provider (IdP) and SSO platform. Provides forward-auth for 
 - Forward-auth is configured via NGINX ingress annotations on protected services (not here)
 - OIDC providers (`IBM Context Forge`, `IBM Context Forge MCP Downstream`, `OpenWebUI`) use custom ScopeMapping `Homelab OAuth Mapping: OpenID email (verified)` (`email_verified: True`) and explicit `grant_types` including `urn:ietf:params:oauth:grant-type:token-exchange` for RFC 8693 delegation
 - The `authentik` Ingress rewrites `/realms/<slug>/.well-known/openid-configuration` → `/application/o/<slug>/.well-known/openid-configuration` so Keycloak-path OIDC clients (like `context-forge-web-ui` BFF) discover Authentik natively
-- `authentik-oidc-patch` ConfigMap (`PYTHONPATH=/etc/authentik-patch`) strips `nonce`/`at_hash` inside `IDToken.to_access_token()` while preserving `nonce` on ID tokens (`to_jwt`) so Context Forge v1.1.3 accepts Authentik authorization-code access tokens without weakening ID-token replay rejection
+- `authentik-oidc-patch` ConfigMap (`PYTHONPATH=/etc/authentik-patch`) strips `nonce`/`at_hash` inside `IDToken.to_access_token()` while preserving `nonce` on ID tokens (`to_jwt`) so Context Forge accepts Authentik authorization-code access tokens without weakening ID-token replay rejection
 - Configuration of auth flows, providers, groups (`homelab-admins`, `mcp-operators`, `mcp-readonly`), and applications happens in the Authentik GUI / `ak shell`
