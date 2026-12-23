@@ -29,6 +29,11 @@ notification / Apprise URL using the **in-cluster** service, not nip.io:
 http://n8n.apps.svc.cluster.local:5678/webhook/<id>
 ```
 
+This needs `ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true` (set in the
+Deployment); without it changedetection refuses private notification targets.
+Leave the broader `ALLOW_IANA_RESTRICTED_ADDRESSES` unset so watches cannot
+fetch private addresses.
+
 Keep the payload small (watch URL, UUID, change summary). n8n then diffs,
 dedupes, applies policy, and writes Growth OS evidence. Do not send raw HTML
 to Paperclip.

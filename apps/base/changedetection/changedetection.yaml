@@ -95,6 +95,10 @@ spec:
           value: "true"
         - name: DISABLE_VERSION_CHECK
           value: "true"
+        # Notifications go to the in-cluster n8n webhook (a private address). This covers
+        # notification targets only; watches still cannot fetch private addresses.
+        - name: ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE
+          value: "true"
         volumeMounts:
         - name: datastore
           mountPath: /datastore
