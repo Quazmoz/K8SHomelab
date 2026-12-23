@@ -34,6 +34,10 @@ spec:
         deleteDatasources:
         - name: MongoDB
           orgId: 1
+        - name: PostgreSQL-Langfuse
+          orgId: 1
+        - name: ClickHouse-Langfuse
+          orgId: 1
         datasources:
         - name: Prometheus
           type: prometheus
