@@ -24,7 +24,7 @@ Homepage is split into two tabs so the dashboard can grow without becoming one l
 | Tab | Category | Contents |
 |-----|----------|----------|
 | Applications | Growth OS | n8n, Paperclip, SearXNG, changedetection.io, n8n Sandbox (internal runtime) |
-| Applications | AI & LLM | Bifrost AI Gateway, OpenWebUI, Qdrant, Phoenix, OpenClaw; paused: LLaMA Factory, FreshRSS, LibreChat, Hermes |
+| Applications | AI & LLM | Bifrost AI Gateway, Lemonade, OpenWebUI, Qdrant, Phoenix, OpenClaw; paused: LLaMA Factory, FreshRSS, LibreChat, Hermes |
 | Applications | MCP Tools | IBM Context Forge gateway plus Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP endpoints |
 | Applications | DevOps | Grafana, Prometheus, Loki, Grafana Alloy; paused: Jenkins |
 | Applications | Operations | pgAdmin, RedisInsight, PostgreSQL and Redis backends; paused: Mongo Express |
@@ -88,3 +88,4 @@ Cards with a `k8s.local` link open a service UI. Source links to this GitHub rep
 2026-10-21 maintenance: the application image is pinned to `v2.6.0`. Persistent state and the existing Helm chart/configuration are preserved; protected file and SQLite recovery copies are under `/var/backups/homelab-upgrade-20261021/` on the worker.
 2026-12-20 maintenance: bumped `checksum/config` to `v46-bifrost-20261220` to add the Bifrost AI Gateway card (`https://bifrost.k8s.local`, health check `http://bifrost.apps.svc.cluster.local:8080/health`) under `AI & LLM` while preserving the Context Forge-only MCP Tools inventory.
 2026-12-21 maintenance: bumped `checksum/config` to `v48-cluster-widgets-fix-20261221` — moved `Growth OS Storage` to the `Cluster` tab, replaced blank `Apps Workloads`/`System Workloads` cards with live Prometheus widgets (Running, Not Ready, CPU Cores, Memory), fixed false `Not Ready` counts from completed Job pods, switched backing-disk cards to `node_filesystem_*`, and removed the NetworkPolicy-blocked `groupme-backend` HTTP `siteMonitor`.
+2026-12-24 maintenance: bumped `checksum/config` to `v49-lemonade-20261224` to add the Lemonade UI card (`https://aibox.tail2a17da.ts.net`, health check `https://aibox.tail2a17da.ts.net/api/v1/health`) under `AI & LLM`.

@@ -54,6 +54,7 @@ Central dashboard providing visibility into all homelab services with health mon
 - Non-HTTP backends/infrastructure link to their UI or GitOps source and have **no synthetic uptime indicators**. The ClickUp MCP service has TCP-only liveness/readiness; remove its unreliable HTTP `siteMonitor`. The RedisInsight service and `/api/health` probe are aligned with its deployment, correcting the previous `redis-insight` DNS name.
 - Updated MCP Tools group (2026-12-18) to IBM Context Forge only: retired MCPO Gateway card and routed Azure, GroupMe, ClickUp, Kubernetes, Postgres, and n8n MCP cards through Context Forge. Do not embed new secrets in ConfigMap service cards.
 - `checksum/config` bumped to `v48-cluster-widgets-fix-20261221`: replaced blank `Apps Workloads` / `System Workloads` cards with live Prometheus widgets, excluded completed Job pods from `Not Ready`, switched backing-disk cards to `node_filesystem_*`, and removed the NetworkPolicy-blocked `groupme-backend` `siteMonitor`.
+- `checksum/config` bumped to `v49-lemonade-20261224`: added Lemonade UI card (`https://aibox.tail2a17da.ts.net`, `siteMonitor: https://aibox.tail2a17da.ts.net/api/v1/health`) under `AI & LLM`.
 - Regression check: `python3 -m unittest discover -s scripts -p 'test_homepage_inventory.py'`. Update the paused-state assertions when reactivating a service rather than removing its card.
 - Validate GitOps build and rendered Homepage YAML, then Flux reconciliation and dashboard URLs on the real cluster. GitHub contents alone cannot establish pod readiness or on-LAN reachability.
 

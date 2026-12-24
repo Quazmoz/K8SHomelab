@@ -237,6 +237,12 @@ data:
             description: LLM Inference Plane (Bifrost OSS; Authentik SSO)
             siteMonitor: http://bifrost.apps.svc.cluster.local:8080/health
             statusStyle: dot
+        - Lemonade:
+            href: https://aibox.tail2a17da.ts.net
+            icon: mdi-fruit-citrus
+            description: Local GPU LLM Server (aibox via Tailscale)
+            siteMonitor: https://aibox.tail2a17da.ts.net/api/v1/health
+            statusStyle: dot
         - OpenWebUI:
             href: http://openwebui.k8s.local
             icon: si-openai
@@ -764,7 +770,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # Force pod restart when ConfigMap changes
-        checksum/config: "v48-cluster-widgets-fix-20261221"
+        checksum/config: "v49-lemonade-20261224"
     spec:
       serviceAccountName: homepage
       nodeSelector:
